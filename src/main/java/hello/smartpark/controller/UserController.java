@@ -14,7 +14,13 @@ import java.util.List;
  * @author PC
  */
 public class UserController {
-    private final UserService userService = new UserService();
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = java.util.Objects.requireNonNull(
+                userService, "UserService không được null"
+        );
+    }
 
     // Lấy danh sách nhân viên để phân công ca
     public List<User> getEmployeesForAssignment() throws SQLException {

@@ -9,55 +9,52 @@ import hello.smartpark.service.AuthService;
 import hello.smartpark.session.UserSession;
 import hello.smartpark.view.auth.LoginFrame;
 import hello.smartpark.view.MainFrame;
+import java.util.Objects;
 
 import java.sql.SQLException;
+
 /**
  *
  * @author PC
  */
-
 public class AuthController {
 
     private final LoginFrame view;
     private final AuthService authService;
 
-    public AuthController(LoginFrame view) {
-        this.view = view;
-        this.authService = new AuthService();
+    public AuthController(LoginFrame view, AuthService authService) {
+        this.view = Objects.requireNonNull(view, "LoginFrame không được null");
+        this.authService = Objects.requireNonNull(authService, "AuthService không được null");
     }
 
     public void handleLogin() {
 
-    String username = view.getUsername();
-    String password = view.getPassword();
+        String username = view.getUsername();
+        String password = view.getPassword();
 
-    try {
-        // Đăng nhập và lấy thông tin User
-        User user = authService.login(username, password);
+        try {
+            User user = authService.login(username, password);
 
-        // Lưu phiên đăng nhập
-        UserSession.setCurrentUser(user);
+            // Lưu phiên đăng nhập
+            UserSession.setCurrentUser(user);
 
-        // Truyền User sang MainFrame
-        MainFrame mainFrame = new MainFrame();
-        mainFrame.setVisible(true);
+            // Truyền User sang MainFrame
+            MainFrame mainFrame = new MainFrame();
+            mainFrame.setVisible(true);
 
-        // Đóng cửa sổ đăng nhập
-        view.dispose();
+            // Đóng cửa sổ đăng nhập
+            view.dispose();
 
-    } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
 
-        view.thongBao(e.getMessage());
-        view.clearMK();
+            view.thongBao(e.getMessage());
+            view.clearMK();
 
-    } catch (SQLException e) {
-
-        e.printStackTrace();
-
-        view.thongBao(
-                "Không thể kết nối cơ sở dữ liệu. "
-                + "Vui lòng kiểm tra lại!"
-        );
+        } catch (SQLException e) {
+            view.thongBao(
+                    "Không thể xử lý đăng nhập do lỗi cơ sở dữ liệu. "
+                    + "Vui lòng kiểm tra lại!"
+            );
+        }
     }
-}
 }

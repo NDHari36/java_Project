@@ -19,18 +19,8 @@ public class JDBCConnection {
     private static final String USER = "root";
     private static final String PASSWORD = "";
 
-    public static Connection getConnection() {
-        try {
-            Connection conn = DriverManager.getConnection(
-                URL, USER, PASSWORD
-            );
-            
-            System.out.println("Ket noi database thanh cong!");
-            return conn;
-
-        } catch (SQLException e) {
-            System.out.println("Loi ket noi: " + e.getMessage());
-            return null;
-        }
+    // Tạo và trả về kết nối đến cơ sở dữ liệu SmartPark.
+    public static Connection getConnection() throws SQLException {
+        return DriverManager.getConnection(URL, USER, PASSWORD);
     }
 }

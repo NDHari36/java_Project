@@ -5,11 +5,7 @@
 package hello.smartpark.dao;
 
 import hello.smartpark.model.ShiftAssignment;
-import hello.smartpark.model.ShiftSummary;
 import hello.smartpark.model.WorkShift;
-import hello.smartpark.model.User;
-
-import java.math.BigDecimal;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,11 +16,17 @@ import java.util.List;
  */
 public class WorkShiftDAO {
 
+    // Lấy toàn bộ ca làm việc cùng thông tin nhân viên được phân công.
     public List<WorkShift> getAllWorkShifts() throws SQLException {
         Connection conn = JDBCConnection.getConnection();
         List<WorkShift> shifts = new ArrayList<>();
         String sql = """
-        SELECT ws.*,
+        SELECT ws.shift_id, ws.shift_name,
+            CASE WHEN CAST(ws.start_at AS CHAR) LIKE '0000-00-00%' THEN NULL ELSE ws.start_at END AS start_at,
+            CASE WHEN CAST(ws.end_at AS CHAR) LIKE '0000-00-00%' THEN NULL ELSE ws.end_at END AS end_at,
+            CASE WHEN CAST(ws.opened_at AS CHAR) LIKE '0000-00-00%' THEN NULL ELSE ws.opened_at END AS opened_at,
+            CASE WHEN CAST(ws.closed_at AS CHAR) LIKE '0000-00-00%' THEN NULL ELSE ws.closed_at END AS closed_at,
+            ws.opening_cash, ws.closing_cash, ws.status, ws.opened_by, ws.closed_by, ws.note,
             COALESCE(a.employee_names, 'Chưa phân công') AS employee_names,
             COALESCE(a.employee_count, 0) AS employee_count              
             FROM work_shifts ws                
@@ -49,10 +51,9 @@ public class WorkShiftDAO {
                 shift.setEndAt(endAt != null ? endAt.toLocalDateTime() : null);
                 Timestamp openedAt = rs.getTimestamp("opened_at");
                 shift.setOpenedAt(openedAt != null ? openedAt.toLocalDateTime() : null);
-                Timestamp endedAt = rs.getTimestamp("ended_at");
-                shift.setEndedAt(endedAt != null ? endedAt.toLocalDateTime() : null);
                 Timestamp closedAt = rs.getTimestamp("closed_at");
                 shift.setClosedAt(closedAt != null ? closedAt.toLocalDateTime() : null);
+                shift.setEndedAt(closedAt != null ? closedAt.toLocalDateTime() : null);
                 shift.setOpeningCash(rs.getBigDecimal("opening_cash"));
                 shift.setClosingCash(rs.getBigDecimal("closing_cash"));
                 shift.setStatus(rs.getString("status"));
@@ -67,7 +68,19 @@ public class WorkShiftDAO {
         return shifts;
     }
 
-    // 3. TẠO CA + PHÂN CÔNG NHÂN VIÊN
+    // Lấy trạng thái hiện tại của ca theo mã ca.
+    public String getShiftStatus(long shiftId) throws SQLException {
+        String sql = "SELECT status FROM work_shifts WHERE shift_id = ?";
+        try (Connection conn = JDBCConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, shiftId);
+            try (ResultSet ketQua = ps.executeQuery()) {
+                return ketQua.next() ? ketQua.getString("status") : null;
+            }
+        }
+    }
+
+    // Tạo ca mới và lưu danh sách nhân viên được phân công trong cùng giao dịch.
     public boolean createShiftWithAssignments(WorkShift ca, List<ShiftAssignment> danhSachPhanCong) throws SQLException {
         String sqlTaoCa = """
             INSERT INTO work_shifts
@@ -125,52 +138,15 @@ public class WorkShiftDAO {
             conn.close();
         }
     }
-// Bàn giao và đóng ca làm việc
-
-    // Bàn giao và đóng ca
-    public boolean handoverShift(long shiftId, long userId) throws SQLException {
-        String sql = """
-        UPDATE work_shifts ws
-        SET status = 'CLOSED',
-            closed_at = NOW(),
-            closed_by = ?
-        WHERE ws.shift_id = ?
-          AND ws.status = 'HANDOVER_PENDING'
-          AND (
-              EXISTS (
-                  SELECT 1
-                  FROM shift_assignments sa
-                  WHERE sa.shift_id = ws.shift_id
-                    AND sa.user_id = ?
-              )
-              OR EXISTS (
-                  SELECT 1
-                  FROM users u
-                  JOIN roles r ON u.role_id = r.role_id
-                  WHERE u.user_id = ?
-                    AND r.role_name = 'ADMIN'
-              )
-          )
-        """;
-        try (Connection conn = JDBCConnection.getConnection()) {
-            if (conn == null) {
-                throw new SQLException("Không thể kết nối database.");           
-            }
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setLong(1, userId);
-                ps.setLong(2, shiftId);
-                ps.setLong(3, userId);
-                ps.setLong(4, userId);
-                return ps.executeUpdate() == 1;
-            }
-        }
-    }
-// Lấy danh sách ca theo tài khoản đăng nhập
-// Admin xem tất cả, nhân viên chỉ xem ca được phân công
-
+    // Lấy mọi ca cho Admin hoặc chỉ các ca được phân công cho nhân viên.
     public List<WorkShift> getWorkShiftsForUser(long userId) throws SQLException {
         String sql = """
-        SELECT ws.*,
+        SELECT ws.shift_id, ws.shift_name,
+            CASE WHEN CAST(ws.start_at AS CHAR) LIKE '0000-00-00%' THEN NULL ELSE ws.start_at END AS start_at,
+            CASE WHEN CAST(ws.end_at AS CHAR) LIKE '0000-00-00%' THEN NULL ELSE ws.end_at END AS end_at,
+            CASE WHEN CAST(ws.opened_at AS CHAR) LIKE '0000-00-00%' THEN NULL ELSE ws.opened_at END AS opened_at,
+            CASE WHEN CAST(ws.closed_at AS CHAR) LIKE '0000-00-00%' THEN NULL ELSE ws.closed_at END AS closed_at,
+            ws.opening_cash, ws.closing_cash, ws.status, ws.opened_by, ws.closed_by, ws.note,
             COALESCE(a.employee_names, 'Chưa phân công') AS employee_names,
             COALESCE(a.employee_count, 0) AS employee_count
         FROM work_shifts ws
@@ -223,10 +199,9 @@ public class WorkShiftDAO {
                         shift.setEndAt(endAt != null ? endAt.toLocalDateTime() : null);
                         Timestamp openedAt = rs.getTimestamp("opened_at");
                         shift.setOpenedAt(openedAt != null ? openedAt.toLocalDateTime() : null);
-                        Timestamp endedAt = rs.getTimestamp("ended_at");
-                        shift.setEndedAt(endedAt != null ? endedAt.toLocalDateTime() : null);
                         Timestamp closedAt = rs.getTimestamp("closed_at");
                         shift.setClosedAt(closedAt != null ? closedAt.toLocalDateTime() : null);
+                        shift.setEndedAt(closedAt != null ? closedAt.toLocalDateTime() : null);
                         shift.setOpeningCash(rs.getBigDecimal("opening_cash"));
                         shift.setClosingCash(rs.getBigDecimal("closing_cash"));
                         shift.setStatus(rs.getString("status"));
@@ -243,7 +218,7 @@ public class WorkShiftDAO {
 
         return shifts;
     }
-// Bắt đầu ca làm việc
+    // Mở ca đã lên kế hoạch nếu người thao tác được phân công hoặc là Admin.
     public boolean openShift(long shiftId, long userId) throws SQLException {
         String sql = """
         UPDATE work_shifts ws
@@ -281,14 +256,13 @@ public class WorkShiftDAO {
             }
         }
     }
-    // Kết thúc ca làm việc
-
-    // Kết thúc ca làm việc
+    // Kết thúc trực tiếp ca đang mở và ghi người kết thúc ca.
     public boolean endShift(long shiftId, long userId) throws SQLException {
         String sql = """
         UPDATE work_shifts ws
-        SET status = 'HANDOVER_PENDING',
-            ended_at = NOW()
+        SET status = 'CLOSED',
+            closed_at = NOW(),
+            closed_by = ?
         WHERE ws.shift_id = ?
           AND ws.status = 'OPEN'
           AND (
@@ -313,15 +287,16 @@ public class WorkShiftDAO {
                 throw new SQLException("Không thể kết nối database.");
             }
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                ps.setLong(1, shiftId);
-                ps.setLong(2, userId);
+                ps.setLong(1, userId);
+                ps.setLong(2, shiftId);
                 ps.setLong(3, userId);
+                ps.setLong(4, userId);
                 return ps.executeUpdate() == 1;
             }
         }
     }
-    // Lấy ca OPEN mà tài khoản thực sự được phân công
-public Long getOpenShiftAssignedToUser(long userId) throws SQLException {
+    // Lấy ca đang mở được phân công cho tài khoản đang hoạt động.
+    public Long getOpenShiftAssignedToUser(long userId) throws SQLException {
 
     String sql = """
         SELECT ws.shift_id

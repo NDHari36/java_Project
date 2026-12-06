@@ -7,10 +7,12 @@ package hello.smartpark.view.shift;
 import hello.smartpark.controller.WorkShiftController;
 import hello.smartpark.controller.UserController;
 import hello.smartpark.dao.WorkShiftDAO;
+import hello.smartpark.dao.UserDAO;
 import hello.smartpark.model.ShiftAssignment;
 import hello.smartpark.model.User;
 import hello.smartpark.model.WorkShift;
 import hello.smartpark.service.WorkShiftService;
+import hello.smartpark.service.UserService;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -26,11 +28,13 @@ import javax.swing.JOptionPane;
 public class AddWorkShift extends javax.swing.JFrame {
 
     private final List<User> danhSachNhanVien = new ArrayList<>();
-    private final UserController userController = new UserController();
+    private final UserController userController
+            = new UserController(new UserService(new UserDAO()));
     private final WorkShiftDAO workShiftDAO = new WorkShiftDAO();
+    private final UserDAO userDAO = new UserDAO();
 
     private final WorkShiftService workShiftService
-            = new WorkShiftService(workShiftDAO);
+            = new WorkShiftService(workShiftDAO, userDAO);
 
     private final WorkShiftController workShiftController
             = new WorkShiftController(workShiftService);
@@ -42,6 +46,8 @@ public class AddWorkShift extends javax.swing.JFrame {
         initComponents();
         setLocationRelativeTo(null);
         setDefaultCloseOperation(javax.swing.JFrame.DISPOSE_ON_CLOSE);
+        jTextFieldStart.setToolTipText("Ngày và giờ bắt đầu: yyyy-MM-dd HH:mm");
+        jTextFieldEnd.setToolTipText("Ngày và giờ kết thúc: yyyy-MM-dd HH:mm");
         loadEmployees();
     }
 
@@ -49,20 +55,16 @@ public class AddWorkShift extends javax.swing.JFrame {
         try {
             danhSachNhanVien.clear();
             jComboBoxNhanVien.removeAllItems();
-
             List<User> danhSach = userController.getEmployeesForAssignment();
-
             for (User user : danhSach) {
                 danhSachNhanVien.add(user);
                 jComboBoxNhanVien.addItem(user.getFullName());
             }
-
             jComboBoxNhanVien.setSelectedIndex(-1);
-
-        } catch (SQLException e) {
+        } catch (SQLException ex) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Không thể tải danh sách nhân viên: " + e.getMessage()
+                    "Không thể tải danh sách nhân viên: " + ex.getMessage()
             );
         }
     }
@@ -89,12 +91,12 @@ public class AddWorkShift extends javax.swing.JFrame {
         setBackground(new java.awt.Color(255, 255, 255));
 
         jLabelTitle.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        jLabelTitle.setText("jLabel1");
+        jLabelTitle.setText("Thêm Ca");
 
         jButtonCreate.setBackground(new java.awt.Color(51, 102, 255));
         jButtonCreate.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jButtonCreate.setForeground(new java.awt.Color(255, 255, 255));
-        jButtonCreate.setText("jButton1");
+        jButtonCreate.setText("Them ca");
         jButtonCreate.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonCreateActionPerformed(evt);
@@ -104,7 +106,7 @@ public class AddWorkShift extends javax.swing.JFrame {
         jButtonCancel.setBackground(new java.awt.Color(51, 102, 255));
         jButtonCancel.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jButtonCancel.setForeground(new java.awt.Color(255, 255, 255));
-        jButtonCancel.setText("jButton2");
+        jButtonCancel.setText("Hủy");
         jButtonCancel.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonCancelActionPerformed(evt);
@@ -132,10 +134,10 @@ public class AddWorkShift extends javax.swing.JFrame {
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addGap(205, 205, 205)
-                .addComponent(jButtonCreate)
-                .addGap(73, 73, 73)
-                .addComponent(jButtonCancel)
-                .addContainerGap(187, Short.MAX_VALUE))
+                .addComponent(jButtonCreate, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(45, 45, 45)
+                .addComponent(jButtonCancel, javax.swing.GroupLayout.PREFERRED_SIZE, 107, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
             .addGroup(layout.createSequentialGroup()
                 .addGap(86, 86, 86)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
@@ -150,7 +152,7 @@ public class AddWorkShift extends javax.swing.JFrame {
                             .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                                 .addComponent(jTextFieldEnd, javax.swing.GroupLayout.PREFERRED_SIZE, 241, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addComponent(jTextFieldStart, javax.swing.GroupLayout.PREFERRED_SIZE, 241, javax.swing.GroupLayout.PREFERRED_SIZE)))))
-                .addGap(0, 0, Short.MAX_VALUE))
+                .addGap(0, 108, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -179,14 +181,11 @@ public class AddWorkShift extends javax.swing.JFrame {
 
     private void jButtonCreateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCreateActionPerformed
         // TODO add your handling code here:
-        // 1. Lấy dữ liệu từ giao diện
-        String tenCa = jTextFieldName.getText().trim();
+        String tenCa = jTextFieldName.getText();
         String start = jTextFieldStart.getText().trim();
         String end = jTextFieldEnd.getText().trim();
-        String note = jTextFieldNote.getText().trim();
-
+        String note = jTextFieldNote.getText();
         int viTri = jComboBoxNhanVien.getSelectedIndex();
-
         if (viTri == -1) {
             JOptionPane.showMessageDialog(
                     this,
@@ -194,17 +193,7 @@ public class AddWorkShift extends javax.swing.JFrame {
             );
             return;
         }
-
         User nhanVien = danhSachNhanVien.get(viTri);
-
-        // 2. Kiểm tra dữ liệu
-        if (tenCa.isEmpty() || start.isEmpty() || end.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Vui lòng nhập đầy đủ thông tin ca làm việc."
-            );
-            return;
-        }
 
         if (nhanVien == null) {
             JOptionPane.showMessageDialog(
@@ -214,63 +203,45 @@ public class AddWorkShift extends javax.swing.JFrame {
             return;
         }
 
-        // 3. Chuyển đổi thời gian
+        // Chuyển đổi thời gian
         DateTimeFormatter formatter
                 = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
         LocalDateTime startAt;
         LocalDateTime endAt;
-
         try {
             startAt = LocalDateTime.parse(start, formatter);
             endAt = LocalDateTime.parse(end, formatter);
 
-        } catch (DateTimeParseException e) {
+        } catch (DateTimeParseException ex) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Thời gian phải có định dạng yyyy-MM-dd HH:mm."
+                    "Ngày và giờ phải có định dạng yyyy-MM-dd HH:mm."
             );
             return;
         }
-
-        if (!startAt.isBefore(endAt)) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Thời gian kết thúc phải sau thời gian bắt đầu."
-            );
-            return;
-        }
-
-        // 4. Tạo đối tượng WorkShift
+        // Tạo đối tượng WorkShift
         WorkShift ca = new WorkShift();
-
         ca.setShiftName(tenCa);
         ca.setStartAt(startAt);
         ca.setEndAt(endAt);
         ca.setNote(note);
-
-        // 5. Tạo thông tin phân công nhân viên
+        // Tạo thông tin phân công nhân viên
         ShiftAssignment phanCong = new ShiftAssignment();
-
         phanCong.setUserId(nhanVien.getUserId());
         phanCong.setDuty("Nhân viên");
-
         List<ShiftAssignment> danhSachPhanCong = new ArrayList<>();
         danhSachPhanCong.add(phanCong);
-
-        // 6. Gọi Controller tạo ca
+        // Gọi Controller tạo ca
         try {
             boolean ketQua = workShiftController.createShiftWithAssignments(
                     ca,
                     danhSachPhanCong
             );
-
             if (ketQua) {
                 JOptionPane.showMessageDialog(
                         this,
                         "Tạo ca làm việc thành công!"
                 );
-
                 dispose();
             } else {
                 JOptionPane.showMessageDialog(
@@ -278,11 +249,10 @@ public class AddWorkShift extends javax.swing.JFrame {
                         "Tạo ca làm việc thất bại."
                 );
             }
-
-        } catch (SQLException | IllegalArgumentException e) {
+        } catch (SQLException | IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Lỗi tạo ca: " + e.getMessage()
+                    "Không thể tạo ca làm việc: " + ex.getMessage()
             );
         }
 

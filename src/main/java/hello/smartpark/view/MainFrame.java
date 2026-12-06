@@ -4,15 +4,12 @@
  */
 package hello.smartpark.view;
 
-import hello.smartpark.model.User;
 import hello.smartpark.session.UserSession;
-import hello.smartpark.view.HeaderPanel;
-import hello.smartpark.view.SidebarPanel;
 import hello.smartpark.view.auth.LoginFrame;
 import hello.smartpark.view.parking.ParkingEntryPanel;
 import hello.smartpark.view.shift.WorkShiftPanel;
+import hello.smartpark.view.ticket.PayingPanel;
 import java.awt.CardLayout;
-import java.awt.Panel;
 
 /**
  *
@@ -20,9 +17,11 @@ import java.awt.Panel;
  */
 public class MainFrame extends javax.swing.JFrame {
 
-    private WorkShiftPanel workShiftPanel;
-    private ParkingEntryPanel parkingEntryPanel;
-    private CardLayout card;
+    private final WorkShiftPanel workShiftPanel;
+    private final ParkingEntryPanel parkingEntryPanel;
+    private final PayingPanel payingPanel;
+    private final OverView overviewPanel;
+    private final CardLayout card;
     HeaderPanel header = new HeaderPanel();
     SidebarPanel side;
 
@@ -40,19 +39,31 @@ public class MainFrame extends javax.swing.JFrame {
         headerPanel.setLayout(new java.awt.BorderLayout());
         headerPanel.add(header, java.awt.BorderLayout.CENTER);
 
+        contenPanel.setLayout(card);
+
+        overviewPanel = new OverView();
+        contenPanel.add(overviewPanel, "overview");
+        showPanel("overview");
+
         // Khởi tạo giao diện quản lý ca
         workShiftPanel = new WorkShiftPanel();
-        contenPanel.setLayout(card);
         contenPanel.add(workShiftPanel, "workShift");
         
         //Khởi tạo giao diện xe vào bãi
         parkingEntryPanel= new ParkingEntryPanel();
         contenPanel.add(parkingEntryPanel, "parkingEntry");
 
+        payingPanel = new PayingPanel();
+        contenPanel.add(payingPanel, "paying");
+
+        
     }
 
 
     public void showPanel(String namePanel) {
+        if ("overview".equals(namePanel) && overviewPanel != null) {
+            overviewPanel.refreshDashboard();
+        }
         card.show(contenPanel, namePanel);
     }
 

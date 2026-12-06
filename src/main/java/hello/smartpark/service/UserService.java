@@ -15,7 +15,11 @@ import java.util.List;
  */
 public class UserService {
 
-    private final UserDAO userDAO = new UserDAO();
+    private final UserDAO userDAO;
+
+    public UserService(UserDAO userDAO) {
+        this.userDAO = java.util.Objects.requireNonNull(userDAO, "UserDAO không được null");
+    }
 
     public List<User> getEmployeesForAssignment() throws SQLException {
         return userDAO.getEmployeesForAssignment();

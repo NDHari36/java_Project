@@ -4,6 +4,10 @@
  */
 package hello.smartpark.service;
 import hello.smartpark.dao.ParkingEntryDAO;
+import hello.smartpark.dao.UserDAO;
+import hello.smartpark.dao.WorkShiftDAO;
+import hello.smartpark.model.ParkedVehicleInfo;
+import hello.smartpark.model.User;
 import hello.smartpark.model.Vehicle;
 import hello.smartpark.model.VehicleType;
 import hello.smartpark.model.ParkingSlot;
@@ -11,6 +15,8 @@ import hello.smartpark.model.ParkingTicket;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 /**
  *
@@ -19,9 +25,17 @@ import java.util.List;
 public class ParkingEntryService {
     
     private final ParkingEntryDAO parkingEntryDAO;
+    private final WorkShiftDAO workShiftDAO;
+    private final UserDAO userDAO;
 
-    public ParkingEntryService(ParkingEntryDAO parkingEntryDAO) {
-        this.parkingEntryDAO = parkingEntryDAO;
+    public ParkingEntryService(
+            ParkingEntryDAO parkingEntryDAO,
+            WorkShiftDAO workShiftDAO,
+            UserDAO userDAO
+    ) {
+        this.parkingEntryDAO = Objects.requireNonNull(parkingEntryDAO);
+        this.workShiftDAO = Objects.requireNonNull(workShiftDAO);
+        this.userDAO = Objects.requireNonNull(userDAO);
     }
 
     // Lấy danh sách loại phương tiện
@@ -32,14 +46,7 @@ public class ParkingEntryService {
     // Tìm phương tiện theo biển số
     public Vehicle findVehicleByLicensePlate(String licensePlate)
             throws SQLException {
-
-        if (licensePlate == null || licensePlate.trim().isEmpty()) {
-            throw new IllegalArgumentException("Vui lòng nhập biển số xe.");
-        }
-
-        return parkingEntryDAO.findVehicleByLicensePlate(
-                licensePlate.trim().toUpperCase()
-        );
+        return parkingEntryDAO.findVehicleByLicensePlate(normalizePlate(licensePlate));
     }
 
     // Lấy danh sách vị trí đỗ phù hợp với loại xe
@@ -53,98 +60,58 @@ public class ParkingEntryService {
         return parkingEntryDAO.getParkingSlots(vehicleTypeId);
     }
 
-    // Ghi nhận xe vào bãi
+    public ParkedVehicleInfo findParkedVehicleBySlot(long slotId)
+            throws SQLException {
+        if (slotId <= 0) {
+            throw new IllegalArgumentException("Vị trí đỗ xe không hợp lệ.");
+        }
+        return parkingEntryDAO.findParkedVehicleBySlot(slotId);
+    }
+
     public ParkingTicket createVehicleEntry(
             String licensePlate,
             int vehicleTypeId,
             long slotId,
             long userId
     ) throws SQLException {
-
-        if (licensePlate == null || licensePlate.trim().isEmpty()) {
-            throw new IllegalArgumentException("Vui lòng nhập biển số xe.");
-        }
-
+        String normalizedPlate = normalizePlate(licensePlate);
         if (vehicleTypeId <= 0 || slotId <= 0 || userId <= 0) {
             throw new IllegalArgumentException(
-                    "Thông tin phương tiện, vị trí hoặc tài khoản không hợp lệ."
+                    "Thông tin ghi nhận xe không hợp lệ."
             );
         }
 
-        // Tìm ca đang mở của nhân viên hoặc ca đang mở để Admin thao tác
-        Long shiftId = parkingEntryDAO.getOpenShiftIdForUser(userId);
+        User user = userDAO.findById(userId);
+        if (user == null || !"ACTIVE".equals(user.getStatus())) {
+            throw new IllegalArgumentException("Tài khoản không hợp lệ hoặc đã bị khóa.");
+        }
 
+        if ("ADMIN".equalsIgnoreCase(user.getRoleName())) {
+            throw new IllegalArgumentException(
+                    "Quản trị viên chỉ được tra cứu và xem thông tin, không được ghi nhận xe vào."
+            );
+        }
+
+        Long shiftId = workShiftDAO.getOpenShiftAssignedToUser(userId);
         if (shiftId == null) {
-            throw new SQLException(
-                    "Bạn chưa có ca làm việc đang mở. Vui lòng bắt đầu ca trước."
+            throw new IllegalArgumentException(
+                    "Bạn chưa được phân công vào ca đang mở."
             );
         }
 
         return parkingEntryDAO.createVehicleEntry(
-                licensePlate.trim().toUpperCase(),
+                normalizedPlate,
                 vehicleTypeId,
                 slotId,
                 userId,
                 shiftId
         );
     }
-    public ParkingTicket createVehicleEntry(
-        String licensePlate,
-        int vehicleTypeId,
-        long slotId,
-        long userId,
-        long shiftId
-) throws SQLException {
 
-    if (licensePlate == null || licensePlate.trim().isEmpty()) {
-        throw new IllegalArgumentException("Biển số xe không hợp lệ.");
-    }
-
-    if (vehicleTypeId <= 0 || slotId <= 0
-            || userId <= 0 || shiftId <= 0) {
-
-        throw new IllegalArgumentException(
-                "Thông tin ghi nhận xe không hợp lệ."
-        );
-    }
-
-    return parkingEntryDAO.createVehicleEntry(
-            licensePlate.trim().toUpperCase(),
-            vehicleTypeId,
-            slotId,
-            userId,
-            shiftId
-    );
-}
-
-    public ParkingTicket createVehicleEntry(
-            String licensePlate,
-            int vehicleTypeId,
-            long slotId,
-            long userId,
-            Long shiftId,
-            boolean isAdmin
-    ) throws SQLException {
-
+    private String normalizePlate(String licensePlate) {
         if (licensePlate == null || licensePlate.trim().isEmpty()) {
-            throw new IllegalArgumentException("Biển số xe không hợp lệ.");
+            throw new IllegalArgumentException("Vui lòng nhập biển số xe.");
         }
-
-        if (vehicleTypeId <= 0 || slotId <= 0 || userId <= 0
-                || (!isAdmin && (shiftId == null || shiftId <= 0))
-                || (shiftId != null && shiftId <= 0)) {
-            throw new IllegalArgumentException(
-                    "Thông tin ghi nhận xe không hợp lệ."
-            );
-        }
-
-        return parkingEntryDAO.createVehicleEntry(
-                licensePlate.trim().toUpperCase(),
-                vehicleTypeId,
-                slotId,
-                userId,
-                shiftId,
-                isAdmin
-        );
+        return licensePlate.trim().toUpperCase(Locale.ROOT);
     }
 }

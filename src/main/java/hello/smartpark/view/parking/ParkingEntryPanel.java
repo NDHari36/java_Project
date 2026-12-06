@@ -6,9 +6,10 @@ package hello.smartpark.view.parking;
 
 import hello.smartpark.controller.ParkingEntryController;
 import hello.smartpark.controller.WorkShiftController;
-import hello.smartpark.dao.JDBCConnection;
 import hello.smartpark.dao.ParkingEntryDAO;
+import hello.smartpark.dao.UserDAO;
 import hello.smartpark.dao.WorkShiftDAO;
+import hello.smartpark.model.ParkedVehicleInfo;
 import hello.smartpark.model.ParkingSlot;
 import hello.smartpark.model.ParkingTicket;
 import hello.smartpark.model.User;
@@ -18,11 +19,7 @@ import hello.smartpark.service.ParkingEntryService;
 import hello.smartpark.service.WorkShiftService;
 import hello.smartpark.session.UserSession;
 import java.awt.Color;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -37,8 +34,12 @@ import javax.swing.JOptionPane;
  */
 public class ParkingEntryPanel extends javax.swing.JPanel {
 
-    private final ParkingEntryController controller = new ParkingEntryController(new ParkingEntryService(new ParkingEntryDAO()));
-    private final WorkShiftController workShiftController = new WorkShiftController(new WorkShiftService(new WorkShiftDAO()));
+    private final ParkingEntryController controller = new ParkingEntryController(
+            new ParkingEntryService(new ParkingEntryDAO(), new WorkShiftDAO(), new UserDAO())
+    );
+    private final WorkShiftController workShiftController = new WorkShiftController(
+            new WorkShiftService(new WorkShiftDAO(), new UserDAO())
+    );
 
     private List<VehicleType> danhSachLoaiXe = new ArrayList<>();
     private List<ParkingSlot> danhSachViTri = new ArrayList<>();
@@ -76,24 +77,9 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         nutViTri[9] = jButton10;
         nutViTri[10] = jButton11;
         nutViTri[11] = jButton12;
-
-        for (JButton button : nutViTri) {
-            button.setVisible(false);
-        }
-
-        // Gắn sự kiện cho các nút từ nút 3 đến nút 12
-        for (int i = 2; i < nutViTri.length; i++) {
-            final int index = i;
-
-            nutViTri[i].addActionListener(e -> chonViTri(index));
-        }
-        jButtonTrong.addActionListener(e -> locTheoTrangThai("AVAILABLE"));
-        jButtonCoXe.addActionListener(e -> locTheoTrangThai("OCCUPIED"));
-        jButtonBaoTri.addActionListener(e -> locTheoTrangThai("MAINTENANCE"));
-        jComboBoxBaiDo.addActionListener(e -> jComboBoxBaiDoActionPerformed());
+        
         loadVehicleTypes();
         kiemTraCaDangMo();
-        jPanel1.setVisible(true);
     }
 
     private void locTheoTrangThai(String trangThai) {
@@ -106,106 +92,83 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
     }
 
     private void loadVehicleTypes() {
-
         try {
             dangNapLoaiXe = true;
-
             danhSachLoaiXe.clear();
             jComboBoxType.removeAllItems();
             jComboBoxBaiDo.removeAllItems();
-
             danhSachLoaiXe = controller.getActiveVehicleTypes();
-
             for (VehicleType type : danhSachLoaiXe) {
                 jComboBoxType.addItem(type.getTypeName());
                 jComboBoxBaiDo.addItem(type.getTypeName());
             }
-
             // Tự chọn loại xe đầu tiên
             if (!danhSachLoaiXe.isEmpty()) {
                 jComboBoxType.setSelectedIndex(0);
                 jComboBoxBaiDo.setSelectedIndex(0);
             }
-
         } catch (SQLException e) {
-
             JOptionPane.showMessageDialog(
                     this,
                     "Lỗi tải loại xe: " + e.getMessage()
             );
-
         } finally {
             dangNapLoaiXe = false;
         }
-
-        // Tải vị trí sau khi đã chọn loại xe
         if (!danhSachLoaiXe.isEmpty()) {
             loadParkingSlots();
-        }
+        }    
     }
 
     private VehicleType getLoaiXeDangChon() {
-
-        int index = jComboBoxType.getSelectedIndex();
-
-        if (index == -1 || index >= danhSachLoaiXe.size()) {
+        int i = jComboBoxType.getSelectedIndex();
+        if (i == -1 || i >= danhSachLoaiXe.size()) {
             return null;
         }
-
-        return danhSachLoaiXe.get(index);
+        return danhSachLoaiXe.get(i);
     }
-
+    
     private void kiemTraCaDangMo() {
-
         User user = UserSession.getCurrentUser();
         caDangMoId = null;
-
         if (user == null) {
-            jLabelCaLamViec.setText("Chưa đăng nhập");
+            return;
+        }
+        if ("ADMIN".equalsIgnoreCase(user.getRoleName())) {
+            jLabelCaLamViec.setText("Quản trị viên - Chỉ xem");
             capNhatNutXacNhan();
             return;
         }
-
-        // Admin không bắt buộc phải có ca
-        if (user.getRoleId() == 1) {
-            jLabelCaLamViec.setText("Quản trị viên - Không yêu cầu ca");
-            capNhatNutXacNhan();
-            return;
-        }
-
         try {
             caDangMoId = workShiftController.getOpenShiftAssignedToUser(
                     user.getUserId()
             );
-
             if (caDangMoId == null) {
                 jLabelCaLamViec.setText("Bạn chưa có ca làm việc");
             } else {
                 jLabelCaLamViec.setText("Mã ca đang làm: " + caDangMoId);
             }
-
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(
                     this,
                     "Lỗi kiểm tra ca làm việc: " + e.getMessage()
             );
         }
-
         capNhatNutXacNhan();
     }
 
     private void capNhatNutXacNhan() {
         User user = UserSession.getCurrentUser();
 
-        boolean laAdmin = user != null && user.getRoleId() == 1;
+        boolean laNhanVien = user != null
+                && "EMPLOYEE".equalsIgnoreCase(user.getRoleName());
         boolean coCaLam = caDangMoId != null;
 
-        boolean duocPhepGhiNhan = laAdmin || coCaLam;
+        boolean duocPhepGhiNhan = laNhanVien && coCaLam;
         jTextFieldBienSo.setEnabled(duocPhepGhiNhan);
-        jComboBoxType.setEnabled(duocPhepGhiNhan);
-        jComboBoxViTri.setEnabled(duocPhepGhiNhan);
+        jComboBoxType.setEnabled(true);
+        jComboBoxViTri.setEnabled(true);
 
-        // Kiểm tra thông tin ghi nhận xe vào
         boolean coBienSo = !jTextFieldBienSo.getText().trim().isEmpty();
         boolean coLoaiXe = jComboBoxType.getSelectedIndex() != -1;
         boolean coViTri = viTriDangChon != null;
@@ -213,60 +176,42 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         boolean viTriTrong = coViTri
                 && "AVAILABLE".equals(viTriDangChon.getAvailabilityStatus());
 
-        // Nút chỉ được bật khi đủ điều kiện
         jButtonXacNhan.setEnabled(
-                duocPhepGhiNhan && coBienSo && coLoaiXe && coViTri && viTriTrong
+                duocPhepGhiNhan && coCaLam
+                && coBienSo && coLoaiXe && coViTri && viTriTrong
         );
     }
 
     private void timXe(String bienSo) throws SQLException {
-        bienSo = bienSo.trim().toUpperCase();
-
-        if (bienSo.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập biển số xe cần tìm.");
-            return;
-        }
-
         vehicleFound = controller.findVehicleByLicensePlate(bienSo);
-        jTextFieldBienSo.setText(bienSo);
-
         // Reset trạng thái tìm kiếm và vị trí đang chọn
         daTimKiem = false;
         bienSoDaTim = null;
         viTriDangChon = null;
-
         jComboBoxType.setEnabled(true);
         jComboBoxType.setSelectedIndex(-1);
-
         jLabelBienSo.setText("");
         jLabelType.setText("");
         jLabelViTri.setText("");
         jLabelTime.setText("");
 
-        // Nếu tìm thấy xe đã đăng ký
+        // tìm thấy xe đã đăng ký
         if (vehicleFound != null) {
-
             jLabelBienSo.setText(vehicleFound.getLicensePlate());
             jLabelType.setText(vehicleFound.getVehicleTypeName());
-
             // Chọn loại xe tương ứng trong CmboBox
-            // Chọn loại xe tương ứng trong ComboBox
             for (int i = 0; i < jComboBoxType.getItemCount(); i++) {
                 String tenLoaiXe = jComboBoxType.getItemAt(i);
-
                 if (tenLoaiXe.equalsIgnoreCase(vehicleFound.getVehicleTypeName())) {
                     jComboBoxType.setSelectedIndex(i);
                     break;
                 }
             }
-
         } else {
-            // Xe chưa đăng ký
-            jLabelBienSo.setText(bienSo);
-            jLabelType.setText("Xe chưa đăng ký");
+            JOptionPane.showMessageDialog(this, "không tìm thấy xe");
+            return;
         }
 
-        // Lưu biển số đã tìm kiếm
         bienSoDaTim = bienSo;
         daTimKiem = true;
 
@@ -274,13 +219,10 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         if (jComboBoxType.getSelectedIndex() != -1) {
             loadParkingSlots();
         }
-
-        // Cập nhật trạng thái nút xác nhận
         capNhatNutXacNhan();
     }
 
     private void loadParkingSlots() {
-
         VehicleType type = getLoaiXeDangChon();
 
         if (type == null) {
@@ -343,33 +285,27 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
 
     private void hienThiViTriTheoBai() {
         String tenBaiXe = (String) jComboBoxViTriDo.getSelectedItem();
-
         viTriTheoBai.clear();
         dangNapViTri = true;
         jComboBoxViTri.removeAllItems();
-
         if (tenBaiXe == null) {
             dangNapViTri = false;
             anTatCaNutViTri();
             capNhatNutXacNhan();
             return;
         }
-
         Integer baiXeId = danhSachBaiXe.get(tenBaiXe);
-
         if (baiXeId == null) {
             dangNapViTri = false;
             anTatCaNutViTri();
             capNhatNutXacNhan();
             return;
         }
-
         for (ParkingSlot slot : danhSachViTri) {
             if (slot.getParkingLotId() == baiXeId) {
                 viTriTheoBai.add(slot);
             }
         }
-
         for (ParkingSlot slot : viTriTheoBai) {
             if ("AVAILABLE".equals(slot.getAvailabilityStatus())) {
                 jComboBoxViTri.addItem(slot.getSlotCode());
@@ -377,17 +313,14 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         }
         jComboBoxViTri.setSelectedIndex(-1);
         dangNapViTri = false;
-
         for (int i = 0; i < nutViTri.length; i++) {
             nutViTri[i].setVisible(false);
             nutViTri[i].setEnabled(false);
             slotTrenNut[i] = null;
         }
-
         int indexNut = 0;
         for (ParkingSlot slot : viTriTheoBai) {
             String trangThai = slot.getAvailabilityStatus();
-
             if (!"ALL".equals(trangThaiLoc)
                     && !trangThaiLoc.equals(trangThai)) {
                 continue;
@@ -395,13 +328,11 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             if (indexNut >= nutViTri.length) {
                 break;
             }
-
             JButton button = nutViTri[indexNut];
             slotTrenNut[indexNut] = slot;
             button.setText(slot.getSlotCode());
             button.setVisible(true);
             button.setEnabled(true);
-
             switch (trangThai) {
                 case "AVAILABLE":
                     button.setBackground(new Color(46, 204, 113));
@@ -416,41 +347,28 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                     button.setBackground(Color.LIGHT_GRAY);
                     break;
             }
-
             button.setOpaque(true);
             button.setBorderPainted(false);
             indexNut++;
         }
-
         capNhatMauNutViTri();
         capNhatNutXacNhan();
-        jPanel3.revalidate();
-        jPanel3.repaint();
     }
     private void anTatCaNutViTri() {
-
         for (int i = 0; i < 12; i++) {
-
             nutViTri[i].setVisible(false);
             nutViTri[i].setEnabled(false);
-
             slotTrenNut[i] = null;
         }
-
-        jPanel3.revalidate();
-        jPanel3.repaint();
     }
-
-    private void chonViTri(int index) {
-        if (index < 0 || index >= slotTrenNut.length) {
+    private void chonViTri(int i) {
+        if (i < 0 || i >= slotTrenNut.length) {
             return;
         }
-
-        ParkingSlot slot = slotTrenNut[index];
+        ParkingSlot slot = slotTrenNut[i];
         if (slot == null) {
             return;
         }
-
         switch (slot.getAvailabilityStatus()) {
             case "AVAILABLE":
                 xoaThongTinXeQuanSat();
@@ -498,48 +416,29 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
     }
 
     private void hienThiXeDangDo(ParkingSlot slot) {
-        String sql = """
-            SELECT v.license_plate, vt.type_name, t.entry_time
-            FROM parking_tickets t
-            JOIN vehicles v ON v.vehicle_id = t.vehicle_id
-            JOIN vehicle_types vt ON vt.vehicle_type_id = t.vehicle_type_id
-            WHERE t.slot_id = ?
-              AND t.status = 'PARKING'
-            """;
-
-        try (Connection connection = JDBCConnection.getConnection()) {
-            if (connection == null) {
-                throw new SQLException("Không thể kết nối database.");
+        try {
+            ParkedVehicleInfo phuongTien = controller.findParkedVehicleBySlot(
+                    slot.getSlotId()
+            );
+            if (phuongTien == null) {
+                xoaThongTinXeQuanSat();
+                jLabelViTri.setText(slot.getSlotCode());
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Không tìm thấy thông tin xe đang đỗ tại vị trí "
+                        + slot.getSlotCode() + "."
+                );
+                return;
             }
-
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setLong(1, slot.getSlotId());
-
-                try (ResultSet result = statement.executeQuery()) {
-                    if (!result.next()) {
-                        xoaThongTinXeQuanSat();
-                        jLabelViTri.setText(slot.getSlotCode());
-                        JOptionPane.showMessageDialog(
-                                this,
-                                "Không tìm thấy thông tin xe đang đỗ tại vị trí "
-                                + slot.getSlotCode() + "."
-                        );
-                        return;
-                    }
-
-                    jLabelBienSo.setText(result.getString("license_plate"));
-                    jLabelType.setText(result.getString("type_name"));
-                    jLabelViTri.setText(slot.getSlotCode());
-
-                    Timestamp entryTime = result.getTimestamp("entry_time");
-                    jLabelTime.setText(entryTime == null
-                            ? "---"
-                            : entryTime.toLocalDateTime().format(
-                                    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
-                            ));
-                }
-            }
-        } catch (SQLException e) {
+            jLabelBienSo.setText(phuongTien.getLicensePlate());
+            jLabelType.setText(phuongTien.getVehicleTypeName());
+            jLabelViTri.setText(slot.getSlotCode());
+            jLabelTime.setText(phuongTien.getEntryTime() == null
+                    ? "---"
+                    : phuongTien.getEntryTime().format(
+                            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
+                    ));
+        } catch (SQLException | IllegalArgumentException e) {
             JOptionPane.showMessageDialog(
                     this,
                     "Lỗi tải thông tin xe đang đỗ: " + e.getMessage()
@@ -547,107 +446,60 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         }
     }
     private void capNhatMauNutViTri() {
-
         for (int i = 0; i < nutViTri.length; i++) {
-
             ParkingSlot slot = slotTrenNut[i];
-
             if (slot == null) {
                 continue;
             }
-
             switch (slot.getAvailabilityStatus()) {
-
                 case "AVAILABLE":
                     nutViTri[i].setBackground(
                             new Color(190, 235, 205)
                     );
                     nutViTri[i].setForeground(Color.BLACK);
                     break;
-
                 case "OCCUPIED":
                     nutViTri[i].setBackground(
                             new Color(90, 160, 230)
                     );
                     nutViTri[i].setForeground(Color.BLACK);
                     break;
-
                 case "MAINTENANCE":
                     nutViTri[i].setBackground(
                             new Color(255, 190, 100)
                     );
                     nutViTri[i].setForeground(Color.BLACK);
                     break;
-
                 default:
                     nutViTri[i].setBackground(Color.LIGHT_GRAY);
                     nutViTri[i].setForeground(Color.BLACK);
                     break;
             }
-
             if (viTriDangChon != null
                     && viTriDangChon.getSlotId() == slot.getSlotId()) {
-
                 nutViTri[i].setBackground(
                         new Color(45, 110, 210)
                 );
-
                 nutViTri[i].setForeground(Color.WHITE);
             }
         }
-
-        jPanel3.repaint();
     }
 
     private void xeVaoBai() {
-
-        // 1. Lấy tài khoản đăng nhập
         User user = UserSession.getCurrentUser();
 
         if (user == null) {
+            return;
+        }
+        if (!"EMPLOYEE".equalsIgnoreCase(user.getRoleName())) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Không xác định được tài khoản đăng nhập."
+                    "Chỉ nhân viên được phân công ca đang mở mới được ghi nhận xe vào."
             );
             return;
         }
-
-        boolean laAdmin = user.getRoleId() == 1;
-        if (!laAdmin) {
-            try {
-                caDangMoId = workShiftController.getOpenShiftAssignedToUser(
-                        user.getUserId()
-                );
-            } catch (SQLException e) {
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Lỗi kiểm tra ca làm việc: " + e.getMessage()
-                );
-                return;
-            }
-
-            if (caDangMoId == null) {
-                capNhatNutXacNhan();
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Bạn chưa được phân công vào ca đang hoạt động. "
-                        + "Không thể ghi nhận xe vào bãi."
-                );
-                return;
-            }
-        } else {
-            caDangMoId = null;
-        }
-
-        // 2. Kiểm tra biển số đã tìm kiếm
-        String bienSo = jTextFieldBienSo.getText()
-                .trim().toUpperCase();
-        if (bienSo.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập biển số xe.");
-            return;
-        }
-
-        // 3. Kiểm tra loại phương tiện
+        String bienSo = jTextFieldBienSo.getText();
+        //Kiểm tra loại phương tiện
         VehicleType type = getLoaiXeDangChon();
 
         if (type == null) {
@@ -657,12 +509,10 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             );
             return;
         }
-
-        // 4. Kiểm tra vị trí đỗ
+        //  Kiểm tra vị trí đỗ
         if (viTriDangChon == null
                 || !"AVAILABLE".equals(
                         viTriDangChon.getAvailabilityStatus())) {
-
             JOptionPane.showMessageDialog(
                     this,
                     "Vui lòng chọn một vị trí đỗ còn trống."
@@ -670,7 +520,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             return;
         }
 
-        // 6. Xác nhận trước khi ghi nhận
+        // Xác nhận trước khi ghi nhận
         int xacNhan = JOptionPane.showConfirmDialog(
                 this,
                 "Thông tin xe vào bãi:"
@@ -678,19 +528,15 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                 + "\nLoại xe: " + type.getTypeName()
                 + "\nBãi xe: " + viTriDangChon.getLotName()
                 + "\nVị trí: " + viTriDangChon.getSlotCode()
-                + "\nMã ca: " + (caDangMoId == null
-                        ? "Không áp dụng (Admin)"
-                        : caDangMoId)
+                + "\nMã ca: " + caDangMoId
                 + "\n\nBạn có chắc chắn muốn xác nhận xe vào bãi không?",
                 "Xác nhận xe vào bãi",
                 JOptionPane.YES_NO_OPTION
         );
-
         if (xacNhan != JOptionPane.YES_OPTION) {
             return;
         }
-
-        // 7. Ghi nhận xe vào database
+        // Ghi nhận xe vào database
         try {
             String maViTriDaChon = viTriDangChon.getSlotCode();
 
@@ -698,9 +544,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                     bienSo,
                     type.getVehicleTypeId(),
                     viTriDangChon.getSlotId(),
-                    user.getUserId(),
-                    caDangMoId,
-                    laAdmin
+                    user.getUserId()
             );
 
             JOptionPane.showMessageDialog(
@@ -711,21 +555,17 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                     + "\nVị trí: " + viTriDangChon.getSlotCode()
             );
 
-            // 8. Xóa thông tin xe vừa ghi nhận
+            //Xóa thông tin xe vừa ghi nhận
             jTextFieldBienSo.setText("");
-
             jLabelBienSo.setText("---");
             jLabelType.setText("---");
-            jLabelViTri.setText("Chưa chọn vị trí");
-
+            jLabelViTri.setText("---");
             vehicleFound = null;
             viTriDangChon = null;
             bienSoDaTim = null;
             daTimKiem = false;
-
             jComboBoxType.setEnabled(true);
-
-            // 9. Tải lại sơ đồ để cập nhật vị trí vừa có xe
+            // Tải lại sơ đồ để cập nhật vị trí vừa có xe
             loadParkingSlots();
 
             jLabelBienSo.setText(bienSo);
@@ -736,17 +576,13 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                     : ticket.getEntryTime().format(
                             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
                     ));
-
             capNhatNutXacNhan();
-
         } catch (SQLException | IllegalArgumentException e) {
 
             JOptionPane.showMessageDialog(
                     this,
                     "Ghi nhận xe vào thất bại: " + e.getMessage()
             );
-
-            // Tải lại trạng thái vị trí nếu có thay đổi
             loadParkingSlots();
         }
     }
@@ -804,8 +640,15 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
 
         setBackground(new java.awt.Color(255, 255, 255));
 
+        jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(210, 225, 245), 3));
+
         jTextFieldTimkiem.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jTextFieldTimkiem.setText("Tìm kiếm");
+        jTextFieldTimkiem.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jTextFieldTimkiemActionPerformed(evt);
+            }
+        });
 
         jButtonTimKiem.setBackground(new java.awt.Color(51, 102, 255));
         jButtonTimKiem.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
@@ -820,14 +663,29 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         jButtonTrong.setBackground(new java.awt.Color(190, 235, 205));
         jButtonTrong.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jButtonTrong.setText("Trống");
+        jButtonTrong.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonTrongActionPerformed(evt);
+            }
+        });
 
         jButtonCoXe.setBackground(new java.awt.Color(90, 160, 230));
         jButtonCoXe.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jButtonCoXe.setText("Đã có xe");
+        jButtonCoXe.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonCoXeActionPerformed(evt);
+            }
+        });
 
         jButtonBaoTri.setBackground(new java.awt.Color(255, 190, 100));
         jButtonBaoTri.setFont(new java.awt.Font("Segoe UI", 1, 12)); // NOI18N
         jButtonBaoTri.setText("BaoTri");
+        jButtonBaoTri.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonBaoTriActionPerformed(evt);
+            }
+        });
 
         jButton1.setText("jButton1");
         jButton1.addActionListener(new java.awt.event.ActionListener() {
@@ -844,24 +702,74 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         });
 
         jButton3.setText("jButton3");
+        jButton3.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton3ActionPerformed(evt);
+            }
+        });
 
         jButton4.setText("jButton4");
+        jButton4.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton4ActionPerformed(evt);
+            }
+        });
 
         jButton5.setText("jButton5");
+        jButton5.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton5ActionPerformed(evt);
+            }
+        });
 
         jButton6.setText("jButton6");
+        jButton6.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton6ActionPerformed(evt);
+            }
+        });
 
         jButton7.setText("jButton7");
+        jButton7.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton7ActionPerformed(evt);
+            }
+        });
 
         jButton8.setText("jButton8");
+        jButton8.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton8ActionPerformed(evt);
+            }
+        });
 
         jButton9.setText("jButton9");
+        jButton9.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton9ActionPerformed(evt);
+            }
+        });
 
         jButton10.setText("jButton10");
+        jButton10.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton10ActionPerformed(evt);
+            }
+        });
 
         jButton11.setText("jButton11");
+        jButton11.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton11ActionPerformed(evt);
+            }
+        });
 
         jButton12.setText("jButton12");
+        jButton12.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButton12ActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
@@ -930,13 +838,18 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
 
         jComboBoxBaiDo.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jComboBoxBaiDo.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        jComboBoxBaiDo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jComboBoxBaiDoActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
-                .addContainerGap(44, Short.MAX_VALUE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -984,6 +897,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         jLabel1.setText("GHI NHẬN XE VÀO");
 
         jPanel1.setBackground(new java.awt.Color(255, 255, 255));
+        jPanel1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(210, 225, 245), 3));
 
         jLabel2.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jLabel2.setText("Biển Số");
@@ -1021,16 +935,22 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         });
 
         jTextFieldBienSo.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jTextFieldBienSo.setText("jTextField2");
+        jTextFieldBienSo.setText("Biển số");
+        jTextFieldBienSo.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jTextFieldBienSoActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
         jPanel1Layout.setHorizontalGroup(
             jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGap(43, 43, 43)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(jButtonXacNhan, javax.swing.GroupLayout.PREFERRED_SIZE, 139, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(43, 43, 43)
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(jLabel4, javax.swing.GroupLayout.DEFAULT_SIZE, 79, Short.MAX_VALUE)
                             .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
@@ -1039,10 +959,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                         .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addComponent(jTextFieldBienSo, javax.swing.GroupLayout.DEFAULT_SIZE, 136, Short.MAX_VALUE)
                             .addComponent(jComboBoxType, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jComboBoxViTri, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(94, 94, 94)
-                        .addComponent(jButtonXacNhan, javax.swing.GroupLayout.PREFERRED_SIZE, 139, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addComponent(jComboBoxViTri, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
                 .addGap(0, 106, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
@@ -1060,14 +977,16 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel4)
                     .addComponent(jComboBoxViTri, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 36, Short.MAX_VALUE)
+                .addGap(37, 37, 37)
                 .addComponent(jButtonXacNhan)
-                .addGap(41, 41, 41))
+                .addContainerGap(40, Short.MAX_VALUE))
         );
+
+        jPanel4.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(210, 225, 245), 3));
 
         jLabelTime.setBackground(new java.awt.Color(255, 255, 255));
         jLabelTime.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jLabelTime.setText("jLabelTime");
+        jLabelTime.setText("---");
 
         jLabel5.setBackground(new java.awt.Color(255, 255, 255));
         jLabel5.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -1075,7 +994,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
 
         jLabelBienSo.setBackground(new java.awt.Color(255, 255, 255));
         jLabelBienSo.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jLabelBienSo.setText("Biển Số");
+        jLabelBienSo.setText("---");
 
         jLabel7.setBackground(new java.awt.Color(255, 255, 255));
         jLabel7.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -1087,7 +1006,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
 
         jLabelType.setBackground(new java.awt.Color(255, 255, 255));
         jLabelType.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jLabelType.setText("jLabel8");
+        jLabelType.setText("---");
 
         jLabel8.setBackground(new java.awt.Color(255, 255, 255));
         jLabel8.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -1099,31 +1018,39 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
 
         jLabelViTri.setBackground(new java.awt.Color(255, 255, 255));
         jLabelViTri.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jLabelViTri.setText("jLabel10");
+        jLabelViTri.setText("---");
 
         javax.swing.GroupLayout jPanel4Layout = new javax.swing.GroupLayout(jPanel4);
         jPanel4.setLayout(jPanel4Layout);
         jPanel4Layout.setHorizontalGroup(
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel4Layout.createSequentialGroup()
-                .addContainerGap(254, Short.MAX_VALUE)
+                .addContainerGap(103, Short.MAX_VALUE)
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createSequentialGroup()
-                        .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
-                            .addComponent(jLabel9, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jLabel5, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 74, Short.MAX_VALUE)
-                            .addComponent(jLabel7, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jLabel8, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addGap(41, 41, 41)
-                        .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jLabelTime, javax.swing.GroupLayout.DEFAULT_SIZE, 112, Short.MAX_VALUE)
-                            .addComponent(jLabelBienSo, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jLabelType, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jLabelViTri, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addGap(46, 46, 46))
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createSequentialGroup()
                         .addComponent(jLabel6)
-                        .addGap(133, 133, 133))))
+                        .addGap(133, 133, 133))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addGroup(jPanel4Layout.createSequentialGroup()
+                            .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                                .addComponent(jLabel9, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, 74, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(jLabel5, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.PREFERRED_SIZE, 74, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGap(45, 45, 45)
+                            .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                .addComponent(jLabelViTri, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addComponent(jLabelTime, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addContainerGap())
+                        .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel4Layout.createSequentialGroup()
+                            .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                                .addGroup(jPanel4Layout.createSequentialGroup()
+                                    .addComponent(jLabel7, javax.swing.GroupLayout.PREFERRED_SIZE, 74, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                                    .addComponent(jLabelBienSo, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE))
+                                .addGroup(jPanel4Layout.createSequentialGroup()
+                                    .addComponent(jLabel8, javax.swing.GroupLayout.PREFERRED_SIZE, 74, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addGap(45, 45, 45)
+                                    .addComponent(jLabelType, javax.swing.GroupLayout.PREFERRED_SIZE, 112, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addGap(55, 55, 55)))))
         );
         jPanel4Layout.setVerticalGroup(
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1146,11 +1073,11 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel5)
                     .addComponent(jLabelTime))
-                .addContainerGap(63, Short.MAX_VALUE))
+                .addContainerGap(30, Short.MAX_VALUE))
         );
 
         jLabelCaLamViec.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jLabelCaLamViec.setText("jLabel10");
+        jLabelCaLamViec.setText("CA");
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
@@ -1159,18 +1086,15 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             .addGroup(layout.createSequentialGroup()
                 .addGap(70, 70, 70)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
                         .addComponent(jLabelCaLamViec, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jLabel1, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 299, Short.MAX_VALUE)))
+                        .addComponent(jLabel1, javax.swing.GroupLayout.Alignment.LEADING, javax.swing.GroupLayout.DEFAULT_SIZE, 299, Short.MAX_VALUE))
+                    .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, 586, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(39, 39, 39)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(59, 59, 59)
-                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(86, 86, 86)
-                        .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(60, Short.MAX_VALUE))
+                    .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(43, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1178,32 +1102,29 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                 .addGap(48, 48, 48)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(43, 43, 43))
-                    .addGroup(layout.createSequentialGroup()
                         .addComponent(jLabel1)
-                        .addGap(48, 48, 48)
+                        .addGap(18, 18, 18)
                         .addComponent(jLabelCaLamViec)
                         .addGap(63, 63, 63)
+                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(0, 0, Short.MAX_VALUE))
+                    .addGroup(layout.createSequentialGroup()
+                        .addComponent(jPanel4, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(18, 18, 18)
                         .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                        .addContainerGap(30, Short.MAX_VALUE))))
         );
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButtonTimKiemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonTimKiemActionPerformed
         // TODO add your handling code here:
-        String bienSo = jTextFieldTimkiem.getText().trim();
-
-        if (bienSo.isEmpty() || bienSo.equalsIgnoreCase("Tìm kiếm")) {
-            JOptionPane.showMessageDialog(this, "Vui lòng nhập biển số cần tìm.");
-            return;
+        String bienSo = jTextFieldTimkiem.getText();
+        if ("Tìm kiếm".equalsIgnoreCase(bienSo.trim())) {
+            bienSo = "";
         }
-
         try {
             timXe(bienSo);
-        } catch (SQLException e) {
+        } catch (SQLException | IllegalArgumentException e) {
             JOptionPane.showMessageDialog(this,
                     "Lỗi tìm kiếm xe: " + e.getMessage());
         }
@@ -1221,42 +1142,16 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         if (dangNapLoaiXe) {
             return;
         }
-
         VehicleType type = getLoaiXeDangChon();
-
         if (type == null) {
             return;
         }
-
         dangNapLoaiXe = true;
         jComboBoxBaiDo.setSelectedIndex(jComboBoxType.getSelectedIndex());
         dangNapLoaiXe = false;
-
         jLabelType.setText(type.getTypeName());
-
         loadParkingSlots();
-
     }//GEN-LAST:event_jComboBoxTypeActionPerformed
-
-    private void jComboBoxBaiDoActionPerformed() {
-        if (dangNapLoaiXe) {
-            return;
-        }
-
-        int selectedIndex = jComboBoxBaiDo.getSelectedIndex();
-        if (selectedIndex < 0 || selectedIndex >= danhSachLoaiXe.size()) {
-            return;
-        }
-
-        dangNapLoaiXe = true;
-        jComboBoxType.setSelectedIndex(selectedIndex);
-        dangNapLoaiXe = false;
-
-        VehicleType type = danhSachLoaiXe.get(selectedIndex);
-        jLabelType.setText(type.getTypeName());
-        loadParkingSlots();
-        capNhatNutXacNhan();
-    }
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton1ActionPerformed
         // TODO add your handling code here:
@@ -1273,46 +1168,125 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         if (dangNapBaiXe) {
             return;
         }
-
         viTriDangChon = null;
-
         jLabelViTri.setText("Chưa chọn vị trí");
-
         hienThiViTriTheoBai();
     }//GEN-LAST:event_jComboBoxViTriDoActionPerformed
 
     private void jComboBoxViTriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBoxViTriActionPerformed
         // TODO add your handling code here:
-
         if (dangNapViTri) {
             return;
         }
-
         String maViTri = (String) jComboBoxViTri.getSelectedItem();
-
         if (maViTri == null) {
             return;
         }
-
         for (ParkingSlot slot : viTriTheoBai) {
-
             if (slot.getSlotCode().equals(maViTri)
                     && "AVAILABLE".equals(slot.getAvailabilityStatus())) {
-
                 viTriDangChon = slot;
-
                 jLabelViTri.setText(slot.getSlotCode());
-
-                // Chỉ cập nhật màu nút, KHÔNG nạp lại ComboBox
                 capNhatMauNutViTri();
-
                 capNhatNutXacNhan();
-
                 return;
             }
         }
 
     }//GEN-LAST:event_jComboBoxViTriActionPerformed
+
+    private void jButtonTrongActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonTrongActionPerformed
+        // TODO add your handling code here:
+        locTheoTrangThai("AVAILABLE");
+    }//GEN-LAST:event_jButtonTrongActionPerformed
+
+    private void jButtonCoXeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCoXeActionPerformed
+        // TODO add your handling code here:
+        locTheoTrangThai("OCCUPIED");
+    }//GEN-LAST:event_jButtonCoXeActionPerformed
+
+    private void jButtonBaoTriActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonBaoTriActionPerformed
+        // TODO add your handling code here:
+        locTheoTrangThai("MAINTENANCE");
+    }//GEN-LAST:event_jButtonBaoTriActionPerformed
+
+    private void jComboBoxBaiDoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jComboBoxBaiDoActionPerformed
+        // TODO add your handling code here:
+        if (dangNapLoaiXe) {
+            return;
+        }
+        int chiSoDuocChon = jComboBoxBaiDo.getSelectedIndex();
+        if (chiSoDuocChon < 0 || chiSoDuocChon >= danhSachLoaiXe.size()) {
+            return;
+        }
+        dangNapLoaiXe = true;
+        jComboBoxType.setSelectedIndex(chiSoDuocChon);
+        dangNapLoaiXe = false;
+        VehicleType type = danhSachLoaiXe.get(chiSoDuocChon);
+        jLabelType.setText(type.getTypeName());
+        loadParkingSlots();
+        capNhatNutXacNhan();
+    }//GEN-LAST:event_jComboBoxBaiDoActionPerformed
+
+    private void jButton3ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton3ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(2);
+    }//GEN-LAST:event_jButton3ActionPerformed
+
+    private void jButton4ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton4ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(3);
+    }//GEN-LAST:event_jButton4ActionPerformed
+
+    private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(4);
+    }//GEN-LAST:event_jButton5ActionPerformed
+
+    private void jButton6ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton6ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(5);
+    }//GEN-LAST:event_jButton6ActionPerformed
+
+    private void jButton7ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton7ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(6);
+    }//GEN-LAST:event_jButton7ActionPerformed
+
+    private void jButton8ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton8ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(7);
+    }//GEN-LAST:event_jButton8ActionPerformed
+
+    private void jButton9ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton9ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(8);
+    }//GEN-LAST:event_jButton9ActionPerformed
+
+    private void jButton10ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton10ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(9);
+    }//GEN-LAST:event_jButton10ActionPerformed
+
+    private void jButton11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton11ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(10);
+    }//GEN-LAST:event_jButton11ActionPerformed
+
+    private void jButton12ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton12ActionPerformed
+        // TODO add your handling code here:
+        chonViTri(11);
+    }//GEN-LAST:event_jButton12ActionPerformed
+
+    private void jTextFieldBienSoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextFieldBienSoActionPerformed
+        // TODO add your handling code here:
+        jTextFieldBienSo.setText("");
+    }//GEN-LAST:event_jTextFieldBienSoActionPerformed
+
+    private void jTextFieldTimkiemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextFieldTimkiemActionPerformed
+        // TODO add your handling code here:
+        jTextFieldTimkiem.setText("");
+    }//GEN-LAST:event_jTextFieldTimkiemActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

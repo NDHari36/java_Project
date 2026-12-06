@@ -5,13 +5,14 @@
 package hello.smartpark.service;
 
 import hello.smartpark.dao.WorkShiftDAO;
+import hello.smartpark.dao.UserDAO;
 import hello.smartpark.model.WorkShift;
 import hello.smartpark.model.ShiftAssignment;
 import hello.smartpark.model.User;
-import hello.smartpark.model.ShiftSummary;
-import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Objects;
 
 /**
@@ -21,10 +22,14 @@ import java.util.Objects;
 public class WorkShiftService {
 
     private final WorkShiftDAO workShiftDAO;
+    private final UserDAO userDAO;
 
-    public WorkShiftService(WorkShiftDAO workShiftDAO) {
+    public WorkShiftService(WorkShiftDAO workShiftDAO, UserDAO userDAO) {
         this.workShiftDAO = Objects.requireNonNull(
                 workShiftDAO, "WorkShiftDAO không được null"
+        );
+        this.userDAO = Objects.requireNonNull(
+                userDAO, "UserDAO không được null"
         );
     }
 
@@ -63,18 +68,36 @@ public class WorkShiftService {
                     "Ca làm việc phải có ít nhất một nhân viên."
             );
         }
+        Set<Long> assignedUserIds = new HashSet<>();
+        for (ShiftAssignment assignment : danhSachPhanCong) {
+            if (assignment == null || assignment.getUserId() <= 0) {
+                throw new IllegalArgumentException(
+                        "Thông tin nhân viên được phân công không hợp lệ."
+                );
+            }
+            if (!assignedUserIds.add((long) assignment.getUserId())) {
+                throw new IllegalArgumentException(
+                        "Không thể phân công trùng một nhân viên trong cùng ca."
+                );
+            }
+            User employee = userDAO.findById(assignment.getUserId());
+            if (employee == null
+                    || !"ACTIVE".equals(employee.getStatus())
+                    || !"EMPLOYEE".equalsIgnoreCase(employee.getRoleName())) {
+                throw new IllegalArgumentException(
+                        "Chỉ có thể phân công nhân viên đang hoạt động."
+                );
+            }
+        }
+        ca.setShiftName(ca.getShiftName().trim());
+        if (ca.getNote() != null) {
+            ca.setNote(ca.getNote().trim());
+        }
         return workShiftDAO.createShiftWithAssignments(
                 ca, danhSachPhanCong
         );
     }
 
-// Bàn giao ca làm việc
-    public boolean handoverShift(long shiftId, long userId) throws SQLException {
-        if (shiftId <= 0 || userId <= 0) {
-            throw new IllegalArgumentException("Thông tin ca hoặc tài khoản không hợp lệ.");
-        }
-        return workShiftDAO.handoverShift(shiftId, userId);
-    }
 // Lấy danh sách ca theo tài khoản đăng nhập
 
     public List<WorkShift> getWorkShiftsForUser(long userId) throws SQLException {
@@ -85,17 +108,31 @@ public class WorkShiftService {
     }
 // Bắt đầu ca
     public boolean openShift(long shiftId, long userId) throws SQLException {
-        if (shiftId <= 0 || userId <= 0) {
-            throw new IllegalArgumentException("Thông tin không hợp lệ.");
-        }
+        validateShiftTransition(shiftId, userId, "PLANNED");
         return workShiftDAO.openShift(shiftId, userId);
     }
 // Kết thúc ca
     public boolean endShift(long shiftId, long userId) throws SQLException {
-        if (shiftId <= 0 || userId <= 0) {
-            throw new IllegalArgumentException("Thông tin không hợp lệ.");
-        }
+        validateShiftTransition(shiftId, userId, "OPEN");
         return workShiftDAO.endShift(shiftId, userId);
+    }
+
+    private void validateShiftTransition(
+            long shiftId,
+            long userId,
+            String expectedStatus
+    ) throws SQLException {
+        if (shiftId <= 0 || userId <= 0) {
+            throw new IllegalArgumentException(
+                    "Thông tin ca hoặc tài khoản không hợp lệ."
+            );
+        }
+        String currentStatus = workShiftDAO.getShiftStatus(shiftId);
+        if (currentStatus == null || !expectedStatus.equals(currentStatus)) {
+            throw new IllegalArgumentException(
+                    "Không thể thực hiện thao tác với ca ở trạng thái hiện tại."
+            );
+        }
     }
     public Long getOpenShiftAssignedToUser(long userId) throws SQLException {
 
@@ -105,4 +142,5 @@ public class WorkShiftService {
 
     return workShiftDAO.getOpenShiftAssignedToUser(userId);
 }
+
 }

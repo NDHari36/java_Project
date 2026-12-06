@@ -9,9 +9,11 @@ import hello.smartpark.model.Vehicle;
 import hello.smartpark.model.VehicleType;
 import hello.smartpark.model.ParkingSlot;
 import hello.smartpark.model.ParkingTicket;
+import hello.smartpark.model.ParkedVehicleInfo;
 
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Objects;
 
 /**
  *
@@ -22,43 +24,7 @@ public class ParkingEntryController {
     private final ParkingEntryService parkingEntryService;
 
     public ParkingEntryController(ParkingEntryService parkingEntryService) {
-        this.parkingEntryService = parkingEntryService;
-    }
-
-    public ParkingTicket createVehicleEntry(
-            String licensePlate,
-            int vehicleTypeId,
-            long slotId,
-            long userId,
-            long shiftId
-    ) throws SQLException {
-
-        return parkingEntryService.createVehicleEntry(
-                licensePlate,
-                vehicleTypeId,
-                slotId,
-                userId,
-                shiftId
-        );
-    }
-
-    public ParkingTicket createVehicleEntry(
-            String licensePlate,
-            int vehicleTypeId,
-            long slotId,
-            long userId,
-            Long shiftId,
-            boolean isAdmin
-    ) throws SQLException {
-
-        return parkingEntryService.createVehicleEntry(
-                licensePlate,
-                vehicleTypeId,
-                slotId,
-                userId,
-                shiftId,
-                isAdmin
-        );
+        this.parkingEntryService = Objects.requireNonNull(parkingEntryService);
     }
 
     // Lấy loại phương tiện
@@ -80,14 +46,17 @@ public class ParkingEntryController {
         return parkingEntryService.getParkingSlots(vehicleTypeId);
     }
 
-    // Ghi nhận xe vào bãi
+    public ParkedVehicleInfo findParkedVehicleBySlot(long slotId)
+            throws SQLException {
+        return parkingEntryService.findParkedVehicleBySlot(slotId);
+    }
+
     public ParkingTicket createVehicleEntry(
             String licensePlate,
             int vehicleTypeId,
             long slotId,
             long userId
     ) throws SQLException {
-
         return parkingEntryService.createVehicleEntry(
                 licensePlate, vehicleTypeId, slotId, userId
         );

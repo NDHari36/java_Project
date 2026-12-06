@@ -4,15 +4,12 @@
  */
 package hello.smartpark.controller;
 
-import hello.smartpark.dao.WorkShiftDAO;
 import hello.smartpark.service.WorkShiftService;
 import hello.smartpark.model.WorkShift;
 import hello.smartpark.model.ShiftAssignment;
-import hello.smartpark.model.ShiftSummary;
-import hello.smartpark.model.User;
-import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Objects;
 
 /**
  *
@@ -23,7 +20,9 @@ public class WorkShiftController {
     private final WorkShiftService workShiftService;
 
     public WorkShiftController(WorkShiftService workShiftService) {
-        this.workShiftService = workShiftService;
+        this.workShiftService = Objects.requireNonNull(
+                workShiftService, "WorkShiftService không được null"
+        );
     }
 
     // Lấy danh sách tất cả ca làm việc
@@ -40,10 +39,7 @@ public class WorkShiftController {
         );
     }
 
-// Bàn giao ca làm việc
-    public boolean handoverShift(long shiftId, long userId) throws SQLException {
-        return workShiftService.handoverShift(shiftId, userId);
-    }// Lấy danh sách ca theo tài khoản đăng nhập
+// Lấy danh sách ca theo tài khoản đăng nhập
 
     public List<WorkShift> getWorkShiftsForUser(long userId) throws SQLException {
         return workShiftService.getWorkShiftsForUser(userId);
@@ -61,5 +57,5 @@ public class WorkShiftController {
     public Long getOpenShiftAssignedToUser(long userId) throws SQLException {
     return workShiftService.getOpenShiftAssignedToUser(userId);
 }
-    
+
 }

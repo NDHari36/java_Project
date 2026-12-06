@@ -8,13 +8,14 @@ import hello.smartpark.model.Vehicle;
 import hello.smartpark.model.VehicleType;
 import hello.smartpark.model.ParkingSlot;
 import hello.smartpark.model.ParkingTicket;
+import hello.smartpark.model.ParkedVehicleInfo;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.sql.SQLException;
-import java.sql.Types;
+import java.sql.Timestamp;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -29,7 +30,7 @@ import java.util.UUID;
  */
 public class ParkingEntryDAO {
 
-    // 1. Lấy danh sách loại phương tiện đang hoạt động
+    // Lấy các loại phương tiện đang hoạt động và có bảng giá đang áp dụng.
     public List<VehicleType> getActiveVehicleTypes() throws SQLException {
 
         String sql = """
@@ -69,7 +70,7 @@ public class ParkingEntryDAO {
         return danhSach;
     }
 
-    // 2. Tìm phương tiện theo biển số
+    // Tìm phương tiện theo biển số và trả về thông tin loại xe.
     public Vehicle findVehicleByLicensePlate(String licensePlate)
             throws SQLException {
 
@@ -111,7 +112,7 @@ public class ParkingEntryDAO {
         return null;
     }
 
-    // 3. Lấy vị trí đỗ theo loại phương tiện
+    // Lấy các vị trí ở bãi đang mở phù hợp với loại phương tiện và trạng thái.
     public List<ParkingSlot> getParkingSlots(int vehicleTypeId)
             throws SQLException {
 
@@ -192,83 +193,69 @@ public class ParkingEntryDAO {
         return danhSach;
     }
 
-    // 4. Lấy ca đang mở của tài khoản
-    public Long getOpenShiftIdForUser(long userId) throws SQLException {
-
+    // Lấy biển số, loại xe và thời gian vào của xe đang đỗ tại vị trí.
+    public ParkedVehicleInfo findParkedVehicleBySlot(long slotId)
+            throws SQLException {
         String sql = """
-        SELECT ws.shift_id
-        FROM work_shifts ws
-        JOIN shift_assignments sa
-            ON sa.shift_id = ws.shift_id
-        JOIN users u
-            ON u.user_id = sa.user_id
-        WHERE ws.status = 'OPEN'
-          AND sa.user_id = ?
-          AND u.status = 'ACTIVE'
-        LIMIT 1
-        """;
+            SELECT v.license_plate, vt.type_name, t.entry_time
+            FROM parking_tickets t
+            JOIN vehicles v ON v.vehicle_id = t.vehicle_id
+            JOIN vehicle_types vt ON vt.vehicle_type_id = t.vehicle_type_id
+            WHERE t.slot_id = ?
+              AND t.status = 'PARKING'
+            ORDER BY t.entry_time DESC
+            LIMIT 1
+            """;
 
-        try (Connection conn = JDBCConnection.getConnection()) {
-
-            if (conn == null) {
-                throw new SQLException("Không thể kết nối database.");
-            }
-
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-                ps.setLong(1, userId);
-
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        return rs.getLong("shift_id");
-                    }
+        try (Connection conn = JDBCConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, slotId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
                 }
+                Timestamp thoiGianVao = rs.getTimestamp("entry_time");
+                return new ParkedVehicleInfo(
+                        rs.getString("license_plate"),
+                        rs.getString("type_name"),
+                        thoiGianVao == null ? null : thoiGianVao.toLocalDateTime()
+                );
             }
         }
-
-        return null;
     }
 
-    // 5. Ghi nhận xe vào bãi
-    public ParkingTicket createVehicleEntry(String licensePlate, int vehicleTypeId, long slotId, long userId, long shiftId) throws SQLException {
-        return createVehicleEntry(
-                licensePlate, vehicleTypeId, slotId, userId,
-                Long.valueOf(shiftId), false
-        );
-    }
-
+    // Kiểm tra quyền và vị trí, rồi ghi nhận xe cùng vé vào bãi trong một giao dịch.
     public ParkingTicket createVehicleEntry(
             String licensePlate,
             int vehicleTypeId,
             long slotId,
             long userId,
-            Long shiftId,
-            boolean isAdmin
+            Long shiftId
     ) throws SQLException {
-        String sqlKiemTraCa = """
+        if (shiftId == null || shiftId <= 0) {
+            throw new SQLException(
+                    "Nhân viên cần có ca làm việc đang mở."
+            );
+        }
+
+        String cauTruyVanKiemTraCa = """
     SELECT ws.shift_id
     FROM work_shifts ws
     JOIN shift_assignments sa
         ON sa.shift_id = ws.shift_id
     JOIN users u
         ON u.user_id = sa.user_id
+    JOIN roles r
+        ON r.role_id = u.role_id
     WHERE ws.shift_id = ?
       AND ws.status = 'OPEN'
       AND sa.user_id = ?
       AND u.status = 'ACTIVE'
+      AND r.role_name = 'EMPLOYEE'
     FOR UPDATE
     """;
 
-        String sqlKiemTraAdmin = """
-            SELECT u.user_id
-            FROM users u
-            JOIN roles r ON r.role_id = u.role_id
-            WHERE u.user_id = ?
-              AND u.status = 'ACTIVE'
-              AND r.role_name = 'ADMIN'
-            """;
-
-        String sqlKiemTraViTri = """
+        String cauTruyVanKiemTraViTri = """
             SELECT ps.parking_lot_id,
                    ps.allowed_vehicle_type_id
             FROM parking_slots ps
@@ -280,7 +267,7 @@ public class ParkingEntryDAO {
             FOR UPDATE
             """;
 
-        String sqlTimXe = """
+        String cauTruyVanTimXe = """
             SELECT vehicle_id, vehicle_type_id
             FROM vehicles
             WHERE UPPER(license_plate) = UPPER(?)
@@ -292,21 +279,21 @@ public class ParkingEntryDAO {
             VALUES (?, ?)
             """;
 
-        String sqlKiemTraXeDangGui = """
+        String cauTruyVanKiemTraXeDangGui = """
             SELECT ticket_id
             FROM parking_tickets
             WHERE active_vehicle_id = ?
             LIMIT 1
             """;
 
-        String sqlKiemTraViTriDangDung = """
+        String cauTruyVanKiemTraViTriDangSuDung = """
             SELECT ticket_id
             FROM parking_tickets
             WHERE active_slot_id = ?
             LIMIT 1
             """;
 
-        String sqlLayGia = """
+        String cauTruyVanLayGia = """
             SELECT hourly_rate, rounding_method, min_billable_hours
             FROM parking_rates
             WHERE vehicle_type_id = ?
@@ -341,36 +328,16 @@ public class ParkingEntryDAO {
 
             try {
 
-                // Nhân viên phải thuộc ca đang mở; Admin được bỏ qua ca.
-                if (isAdmin) {
-                    try (PreparedStatement ps = conn.prepareStatement(sqlKiemTraAdmin)) {
-                        ps.setLong(1, userId);
+                // Chỉ nhân viên được phân công vào ca OPEN mới được ghi nhận xe.
+                try (PreparedStatement ps = conn.prepareStatement(cauTruyVanKiemTraCa)) {
+                    ps.setLong(1, shiftId);
+                    ps.setLong(2, userId);
 
-                        try (ResultSet rs = ps.executeQuery()) {
-                            if (!rs.next()) {
-                                throw new SQLException(
-                                        "Tài khoản không có quyền Admin để ghi nhận xe."
-                                );
-                            }
-                        }
-                    }
-                } else {
-                    if (shiftId == null) {
-                        throw new SQLException(
-                                "Nhân viên phải có ca làm việc đang mở."
-                        );
-                    }
-
-                    try (PreparedStatement ps = conn.prepareStatement(sqlKiemTraCa)) {
-                        ps.setLong(1, shiftId);
-                        ps.setLong(2, userId);
-
-                        try (ResultSet rs = ps.executeQuery()) {
-                            if (!rs.next()) {
-                                throw new SQLException(
-                                        "Bạn không có ca đang mở hoặc không được phép ghi nhận xe."
-                                );
-                            }
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new SQLException(
+                                    "Bạn không có ca đang mở hoặc không được phép ghi nhận xe."
+                            );
                         }
                     }
                 }
@@ -379,7 +346,7 @@ public class ParkingEntryDAO {
                 int parkingLotId;
                 Integer allowedTypeId;
 
-                try (PreparedStatement ps = conn.prepareStatement(sqlKiemTraViTri)) {
+                try (PreparedStatement ps = conn.prepareStatement(cauTruyVanKiemTraViTri)) {
 
                     ps.setLong(1, slotId);
 
@@ -408,7 +375,7 @@ public class ParkingEntryDAO {
                 long vehicleId = 0;
                 boolean xeDaTonTai = false;
 
-                try (PreparedStatement ps = conn.prepareStatement(sqlTimXe)) {
+                try (PreparedStatement ps = conn.prepareStatement(cauTruyVanTimXe)) {
 
                     ps.setString(1, licensePlate);
 
@@ -453,7 +420,7 @@ public class ParkingEntryDAO {
 
                 // Kiểm tra xe đã có vé đang gửi hay chưa
                 try (PreparedStatement ps = conn.prepareStatement(
-                        sqlKiemTraXeDangGui)) {
+                        cauTruyVanKiemTraXeDangGui)) {
 
                     ps.setLong(1, vehicleId);
 
@@ -468,7 +435,7 @@ public class ParkingEntryDAO {
 
                 // Kiểm tra vị trí đã có xe hay chưa
                 try (PreparedStatement ps = conn.prepareStatement(
-                        sqlKiemTraViTriDangDung)) {
+                        cauTruyVanKiemTraViTriDangSuDung)) {
 
                     ps.setLong(1, slotId);
 
@@ -486,7 +453,7 @@ public class ParkingEntryDAO {
                 String roundingMethod;
                 int minBillableHours;
 
-                try (PreparedStatement ps = conn.prepareStatement(sqlLayGia)) {
+                try (PreparedStatement ps = conn.prepareStatement(cauTruyVanLayGia)) {
 
                     ps.setInt(1, vehicleTypeId);
 
@@ -527,11 +494,7 @@ public class ParkingEntryDAO {
                     ps.setBigDecimal(6, hourlyRate);
                     ps.setString(7, roundingMethod);
                     ps.setInt(8, minBillableHours);
-                    if (shiftId == null) {
-                        ps.setNull(9, Types.BIGINT);
-                    } else {
-                        ps.setLong(9, shiftId);
-                    }
+                    ps.setLong(9, shiftId);
                     ps.setLong(10, userId);
 
                     ps.executeUpdate();

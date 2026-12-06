@@ -6,6 +6,7 @@ package hello.smartpark.view.shift;
 
 import hello.smartpark.controller.WorkShiftController;
 import hello.smartpark.dao.WorkShiftDAO;
+import hello.smartpark.dao.UserDAO;
 import hello.smartpark.model.User;
 import hello.smartpark.model.WorkShift;
 import hello.smartpark.service.WorkShiftService;
@@ -15,7 +16,6 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.JOptionPane;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +26,11 @@ import java.util.List;
  */
 public class WorkShiftPanel extends javax.swing.JPanel {
 
+    private static final DateTimeFormatter time
+            = DateTimeFormatter.ofPattern("H:mm");
+    private static final DateTimeFormatter dateTime
+            = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
     private WorkShiftController workShiftController;
     private List<WorkShift> danhSachCa = new ArrayList<>();
 
@@ -34,48 +39,31 @@ public class WorkShiftPanel extends javax.swing.JPanel {
      */
     public WorkShiftPanel() {
         initComponents();
-        // Khoi tao DAO
         WorkShiftDAO dao = new WorkShiftDAO();
-        // Khoi tao Service
-        WorkShiftService service = new WorkShiftService(dao);
-        // Khoi tao Controller
+        WorkShiftService service = new WorkShiftService(dao, new UserDAO());
         workShiftController = new WorkShiftController(service);
         loadWorkShifts();
     }
 
     private void loadWorkShifts() {
-
         User user = UserSession.getCurrentUser();
         if (user == null) {
-            System.out.println("Chưa có tài khoản đăng nhập!");
             return;
         }
         try {
-            // Lấy danh sách ca theo tài khoản đăng nhập
             danhSachCa = workShiftController.getWorkShiftsForUser(user.getUserId());
-            // Lấy Model của JTable
             DefaultTableModel model = (DefaultTableModel) jTableList.getModel();
             // Xóa dữ liệu cũ
             model.setRowCount(0);
-            // Định dạng thời gian
-            DateTimeFormatter dinhDang = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-            // Đổ dữ liệu vào JTable
+            // Đổ dữ liệu
             for (WorkShift ca : danhSachCa) {
-                String startAt = ca.getStartAt() == null
-                        ? ""
-                        : dinhDang.format(ca.getStartAt());
-                String endAt = ca.getEndAt() == null
-                        ? ""
-                        : dinhDang.format(ca.getEndAt());
                 model.addRow(new Object[]{
                     ca.getShiftId(),
                     ca.getShiftName(),
-                    startAt,
-                    endAt,
+                    dinhDangLichCa(ca),
+                    dinhDangThoiGianLam(ca),
                     ca.getStatus(),
-                    ca.getEmployeeNames(),
-                    ca.getEmployeeCount()
-                });
+                    ca.getEmployeeNames(),});
             }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(
@@ -96,7 +84,6 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             jLabelNhanVien.setText("---");
             return;
         }
-        // Chuyển chỉ số dòng hiển thị sang chỉ số dòng trong Model
         int dongModel = jTableList.convertRowIndexToModel(dongChon);
         if (dongModel < 0 || dongModel >= danhSachCa.size()) {
             return;
@@ -104,46 +91,40 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         WorkShift ca = danhSachCa.get(dongModel);
         jButtonStart.setEnabled("PLANNED".equals(ca.getStatus()));
         jButtonEnd.setEnabled("OPEN".equals(ca.getStatus()));
-        jButtonBanGiao.setEnabled("HANDOVER_PENDING".equals(ca.getStatus()));
-        DateTimeFormatter dinhDang = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-        // Mã ca
+        jButtonKTca.setEnabled("OPEN".equals(ca.getStatus()));
         jLabelMaCa.setText(String.valueOf(ca.getShiftId()));
-        // Tên ca
         jLabelName.setText(ca.getShiftName());
-        // Lịch làm việc theo kế hoạch
-        jLabelTime.setText(dinhDangThoiGian(ca.getStartAt(), dinhDang)
-                + " - "
-                + dinhDangThoiGian(ca.getEndAt(), dinhDang)
-        );
-        // Thời gian làm việc thực tế
-        if (ca.getOpenedAt() == null) {
-            jLabelTgianLam.setText("Chưa bắt đầu");
-        } else if (ca.getEndedAt() == null) {
-            jLabelTgianLam.setText(
-                    dinhDang.format(ca.getOpenedAt()) + " - Đang làm"
-            );
-        } else {
-            jLabelTgianLam.setText(
-                    dinhDang.format(ca.getOpenedAt())
-                    + " - "
-                    + dinhDang.format(ca.getEndedAt())
-            );
-        }
-        // Trạng thái
+        jLabelTime.setText(dinhDangLichCa(ca));
+        jLabelTgianLam.setText(dinhDangThoiGianLam(ca));
         jLabelStatus.setText(ca.getStatus());
-        // Nhân viên
         jLabelNhanVien.setText(ca.getEmployeeNames());
     }
-    private String dinhDangThoiGian(
-            LocalDateTime thoiGian,
-            DateTimeFormatter dinhDang
-    ) 
-    {
+
+    private String dinhDangLichCa(WorkShift ca) {
+        return dinhDangThoiGian(ca.getStartAt(), time)
+                + " - "
+                + dinhDangThoiGian(ca.getEndAt(), time);
+    }
+
+    private String dinhDangThoiGianLam(WorkShift ca) {
+        if (ca.getOpenedAt() == null) {
+            return "Chưa bắt đầu";
+        }
+        if (ca.getClosedAt() == null) {
+            return dateTime.format(ca.getOpenedAt()) + " - Đang làm";
+        }
+        return dateTime.format(ca.getOpenedAt())
+                + " - "
+                + dateTime.format(ca.getClosedAt());
+    }
+
+    private String dinhDangThoiGian(LocalDateTime thoiGian, DateTimeFormatter dinhDang) {
         if (thoiGian == null) {
             return "---";
         }
         return dinhDang.format(thoiGian);
     }
+
     private WorkShift getCaDangChon() {
         int dongChon = jTableList.getSelectedRow();
         if (dongChon == -1) {
@@ -154,58 +135,6 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             return null;
         }
         return danhSachCa.get(dongModel);
-    }
-    private void banGiao() {
-        User user = UserSession.getCurrentUser();
-        WorkShift ca = getCaDangChon();
-        if (ca == null) {
-            JOptionPane.showMessageDialog(
-                    this, "Vui lòng chọn ca cần bàn giao."
-            );
-            return;
-        }
-        if (user == null) {
-            JOptionPane.showMessageDialog(
-                    this, "Không xác định được tài khoản đăng nhập."
-            );
-            return;
-        }
-        if (!"HANDOVER_PENDING".equals(ca.getStatus())) {
-            JOptionPane.showMessageDialog(
-                    this, "Ca này không ở trạng thái chờ bàn giao."
-            );
-            return;
-        }
-        int xacNhan = JOptionPane.showConfirmDialog(
-                this,
-                "Bạn có chắc chắn muốn bàn giao và đóng ca này không?",
-                "Xác nhận bàn giao",
-                JOptionPane.YES_NO_OPTION
-        );
-        if (xacNhan != JOptionPane.YES_OPTION) {
-            return;
-        }
-        try {
-            boolean ketQua = workShiftController.handoverShift(
-                    ca.getShiftId(),
-                    user.getUserId()
-            );
-            if (ketQua) {
-                JOptionPane.showMessageDialog(
-                        this, "Bàn giao ca thành công!"
-                );
-                taiLaiVaChonCa(ca.getShiftId());
-            } else {
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Bạn không có quyền bàn giao ca này hoặc ca không còn ở trạng thái chờ bàn giao."
-                );
-            }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(
-                    this, "Lỗi bàn giao ca: " + e.getMessage()
-            );
-        }
     }
 
     private void taiLaiVaChonCa(long shiftId) {
@@ -248,18 +177,17 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         jLabelTime = new javax.swing.JLabel();
         jLabel8 = new javax.swing.JLabel();
         jLabelTgianLam = new javax.swing.JLabel();
-        jButtonBanGiao = new javax.swing.JButton();
+        jButtonKTca = new javax.swing.JButton();
         jLabel10 = new javax.swing.JLabel();
         jLabelStatus = new javax.swing.JLabel();
         jLabel12 = new javax.swing.JLabel();
         jLabelNhanVien = new javax.swing.JLabel();
         jButtonLoad = new javax.swing.JButton();
-        jButtonBG = new javax.swing.JButton();
 
         setBackground(new java.awt.Color(255, 255, 255));
 
         jLabelTitle.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
-        jLabelTitle.setText("jLabel1");
+        jLabelTitle.setText("Quản lý ca");
 
         jButtonCreate.setBackground(new java.awt.Color(51, 102, 255));
         jButtonCreate.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
@@ -338,13 +266,13 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         jLabelTgianLam.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabelTgianLam.setText("jLabelTgianLam");
 
-        jButtonBanGiao.setBackground(new java.awt.Color(51, 102, 255));
-        jButtonBanGiao.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
-        jButtonBanGiao.setForeground(new java.awt.Color(255, 255, 255));
-        jButtonBanGiao.setText("Bàn Giao");
-        jButtonBanGiao.addActionListener(new java.awt.event.ActionListener() {
+        jButtonKTca.setBackground(new java.awt.Color(51, 102, 255));
+        jButtonKTca.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
+        jButtonKTca.setForeground(new java.awt.Color(255, 255, 255));
+        jButtonKTca.setText("Kết thúc ca");
+        jButtonKTca.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButtonBanGiaoActionPerformed(evt);
+                jButtonKTcaActionPerformed(evt);
             }
         });
 
@@ -389,8 +317,8 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                         .addGap(98, 98, 98)
                         .addComponent(jLabel1))
                     .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(111, 111, 111)
-                        .addComponent(jButtonBanGiao, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                        .addGap(116, 116, 116)
+                        .addComponent(jButtonKTca, javax.swing.GroupLayout.PREFERRED_SIZE, 138, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addContainerGap(34, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
@@ -422,9 +350,9 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabelNhanVien)
                     .addComponent(jLabel12))
-                .addGap(45, 45, 45)
-                .addComponent(jButtonBanGiao)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 43, Short.MAX_VALUE)
+                .addComponent(jButtonKTca)
+                .addGap(38, 38, 38))
         );
 
         jButtonLoad.setBackground(new java.awt.Color(51, 102, 255));
@@ -437,16 +365,6 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             }
         });
 
-        jButtonBG.setBackground(new java.awt.Color(51, 102, 255));
-        jButtonBG.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
-        jButtonBG.setForeground(new java.awt.Color(255, 255, 255));
-        jButtonBG.setText("Bàn Giao");
-        jButtonBG.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButtonBGActionPerformed(evt);
-            }
-        });
-
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
@@ -456,54 +374,45 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(jScrollPane1, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 608, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addComponent(jLabelTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 250, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addGroup(layout.createSequentialGroup()
                                 .addComponent(jButtonCreate, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(jButtonStart, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                                .addComponent(jButtonStart, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(jLabelTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 250, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(0, 0, Short.MAX_VALUE)))
                         .addGap(52, 52, 52)
                         .addComponent(jButtonEnd, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(48, 48, 48)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jButtonLoad, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 115, Short.MAX_VALUE)
-                            .addComponent(jButtonBG, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 115, Short.MAX_VALUE))))
-                .addGap(54, 54, 54)
+                        .addComponent(jButtonLoad, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 62, Short.MAX_VALUE)
                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(67, Short.MAX_VALUE))
+                .addGap(59, 59, 59))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(47, 47, 47)
+                .addGap(46, 46, 46)
                 .addComponent(jLabelTitle)
-                .addGap(69, 69, 69)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(jButtonCreate)
-                    .addComponent(jButtonStart)
-                    .addComponent(jButtonEnd)
-                    .addComponent(jButtonBG))
-                .addGap(34, 34, 34)
-                .addComponent(jButtonLoad)
-                .addGap(18, 18, 18)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(jPanel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(jScrollPane1))
-                .addContainerGap(90, Short.MAX_VALUE))
+                .addGap(70, 70, 70)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                            .addComponent(jButtonCreate)
+                            .addComponent(jButtonStart)
+                            .addComponent(jButtonEnd)
+                            .addComponent(jButtonLoad))
+                        .addGap(81, 81, 81)
+                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 279, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(125, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButtonCreateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCreateActionPerformed
         // TODO add your handling code here:
         AddWorkShift add = new AddWorkShift();
-        add.addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override
-            public void windowClosed(java.awt.event.WindowEvent e) {
-                loadWorkShifts();
-            }
-        });
-
-        add.setLocationRelativeTo(this);
         add.setVisible(true);
     }//GEN-LAST:event_jButtonCreateActionPerformed
 
@@ -517,16 +426,50 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         hienThiChiTietCa();
     }//GEN-LAST:event_jTableListMouseClicked
 
-    private void jButtonBanGiaoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonBanGiaoActionPerformed
+    private void jButtonKTcaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonKTcaActionPerformed
         // TODO add your handling code here:
         // Kiểm tra dòng đang chọn
-        banGiao();
-    }//GEN-LAST:event_jButtonBanGiaoActionPerformed
+        User user = UserSession.getCurrentUser();
+        WorkShift ca = getCaDangChon();
+        if (user == null) {            
+            return;
+        }
+        if (ca == null) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn ca cần kết thúc." );
+            return;
+        }
+        int xacNhan = JOptionPane.showConfirmDialog(
+                this,
+                "Bạn có chắc chắn muốn kết thúc ca " + ca.getShiftName() + " không?",
+                "Xác nhận kết thúc ca",
+                JOptionPane.YES_NO_OPTION
+        );
 
-    private void jButtonBGActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonBGActionPerformed
-        // TODO add your handling code here:
-        banGiao();
-    }//GEN-LAST:event_jButtonBGActionPerformed
+        if (xacNhan != JOptionPane.YES_OPTION) {
+            return;
+        }
+        try {
+            boolean ketQua = workShiftController.endShift(
+                    ca.getShiftId(),
+                    user.getUserId()
+            );
+            if (ketQua) {
+                JOptionPane.showMessageDialog(
+                        this, "Kết thúc ca thành công!"
+                );
+                taiLaiVaChonCa(ca.getShiftId());
+            } else {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Không thể kết thúc ca. Ca đã thay đổi trạng thái hoặc bạn không có quyền."
+                );
+            }
+        } catch (SQLException | IllegalArgumentException e) {
+            JOptionPane.showMessageDialog(
+                    this, "Không thể kết thúc ca: " + e.getMessage()
+            );
+        }
+    }//GEN-LAST:event_jButtonKTcaActionPerformed
 
     private void jButtonStartActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonStartActionPerformed
         // TODO add your handling code here:
@@ -542,12 +485,6 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         if (ca == null) {
             JOptionPane.showMessageDialog(
                     this, "Vui lòng chọn ca cần bắt đầu."
-            );
-            return;
-        }
-        if (!"PLANNED".equals(ca.getStatus())) {
-            JOptionPane.showMessageDialog(
-                    this, "Chỉ có thể bắt đầu ca đang ở trạng thái PLANNED."
             );
             return;
         }
@@ -576,9 +513,9 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                         "Không thể bắt đầu ca. Ca đã thay đổi trạng thái hoặc bạn không có quyền."
                 );
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IllegalArgumentException e) {
             JOptionPane.showMessageDialog(
-                    this, "Lỗi bắt đầu ca: " + e.getMessage()
+                    this, "Không thể bắt đầu ca: " + e.getMessage()
             );
         }
 
@@ -601,13 +538,6 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             );
             return;
         }
-        if (!"OPEN".equals(ca.getStatus())) {
-            JOptionPane.showMessageDialog(
-                    this, "Chỉ có thể kết thúc ca đang ở trạng thái OPEN."
-            );
-            return;
-        }
-
         int xacNhan = JOptionPane.showConfirmDialog(
                 this,
                 "Bạn có chắc chắn muốn kết thúc ca " + ca.getShiftName() + " không?",
@@ -625,7 +555,7 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             );
             if (ketQua) {
                 JOptionPane.showMessageDialog(
-                        this, "Kết thúc ca thành công! Ca đang chờ bàn giao."
+                        this, "Kết thúc ca thành công!"
                 );
                 taiLaiVaChonCa(ca.getShiftId());
             } else {
@@ -634,9 +564,9 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                         "Không thể kết thúc ca. Ca đã thay đổi trạng thái hoặc bạn không có quyền."
                 );
             }
-        } catch (SQLException e) {
+        } catch (SQLException | IllegalArgumentException e) {
             JOptionPane.showMessageDialog(
-                    this, "Lỗi kết thúc ca: " + e.getMessage()
+                    this, "Không thể kết thúc ca: " + e.getMessage()
             );
         }
 
@@ -644,10 +574,9 @@ public class WorkShiftPanel extends javax.swing.JPanel {
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton jButtonBG;
-    private javax.swing.JButton jButtonBanGiao;
     private javax.swing.JButton jButtonCreate;
     private javax.swing.JButton jButtonEnd;
+    private javax.swing.JButton jButtonKTca;
     private javax.swing.JButton jButtonLoad;
     private javax.swing.JButton jButtonStart;
     private javax.swing.JLabel jLabel1;

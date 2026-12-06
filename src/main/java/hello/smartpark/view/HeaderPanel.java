@@ -2,8 +2,10 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
-
 package hello.smartpark.view;
+
+import hello.smartpark.model.User;
+import hello.smartpark.session.UserSession;
 
 /**
  *
@@ -16,6 +18,31 @@ public class HeaderPanel extends javax.swing.JPanel {
      */
     public HeaderPanel() {
         initComponents();
+        displayUser();
+    }
+
+    private void displayUser() {
+        User user = UserSession.getCurrentUser();
+        if (user == null) {
+            return;
+        }
+
+        String roleName = user.getRoleName();
+        String fullName = user.getFullName();
+        jLabelName.setText(fullName);
+
+        if ("ADMIN".equalsIgnoreCase(roleName)) {
+            jLabelRole.setText("Quản trị viên");
+        } else if ("EMPLOYEE".equalsIgnoreCase(roleName)) {
+            jLabelRole.setText("Nhân viên");
+        } else {
+            jLabelRole.setText(
+                    roleName == null || roleName.isBlank()
+                    ? "Chưa xác định"
+                    : roleName
+            );
+        }
+
     }
 
     /**
@@ -29,17 +56,17 @@ public class HeaderPanel extends javax.swing.JPanel {
 
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
-        jLabel3 = new javax.swing.JLabel();
         jLabelName = new javax.swing.JLabel();
         jLabelRole = new javax.swing.JLabel();
 
+        setBackground(new java.awt.Color(255, 255, 255));
+
+        jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
         jLabel1.setText("Smart Park ");
 
         jLabel2.setText("Hệ Thống Quản Lý Bãi Đỗ Xe");
 
-        jLabel3.setText("jLabel3");
-
-        jLabelName.setText("Nhân Viên");
+        jLabelName.setText("Tên Nhân Viên");
 
         jLabelRole.setText("jLabelRole");
 
@@ -52,32 +79,24 @@ public class HeaderPanel extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addComponent(jLabel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 365, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 357, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                        .addComponent(jLabel3)
-                        .addGap(45, 45, 45)
-                        .addComponent(jLabelName))
-                    .addComponent(jLabelRole, javax.swing.GroupLayout.Alignment.TRAILING))
-                .addGap(84, 84, 84))
+                    .addComponent(jLabelName)
+                    .addComponent(jLabelRole))
+                .addGap(35, 35, 35))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(layout.createSequentialGroup()
-                        .addContainerGap()
-                        .addComponent(jLabel1))
-                    .addGroup(layout.createSequentialGroup()
-                        .addGap(15, 15, 15)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jLabel3)
-                            .addComponent(jLabelName))))
+                .addGap(10, 10, 10)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabelName)
+                    .addComponent(jLabel1))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel2)
-                    .addComponent(jLabelRole))
-                .addContainerGap(12, Short.MAX_VALUE))
+                    .addComponent(jLabelRole, javax.swing.GroupLayout.DEFAULT_SIZE, 22, Short.MAX_VALUE))
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -85,7 +104,6 @@ public class HeaderPanel extends javax.swing.JPanel {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel2;
-    private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabelName;
     private javax.swing.JLabel jLabelRole;
     // End of variables declaration//GEN-END:variables
