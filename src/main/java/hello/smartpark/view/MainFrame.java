@@ -11,6 +11,10 @@ import hello.smartpark.view.SidebarPanel;
 import hello.smartpark.view.auth.LoginFrame;
 import hello.smartpark.view.parking.ParkingEntryPanel;
 import hello.smartpark.view.shift.WorkShiftPanel;
+import hello.smartpark.view.user_manage.UserManagementPanel;
+import hello.smartpark.view.history.ActivityHistoryPanel;
+import hello.smartpark.view.statistics.StatisticsPanel;
+import hello.smartpark.view.settings.SettingsPanel;
 import java.awt.CardLayout;
 import java.awt.Panel;
 
@@ -23,6 +27,10 @@ public class MainFrame extends javax.swing.JFrame {
     private WorkShiftPanel workShiftPanel;
     private ParkingEntryPanel parkingEntryPanel;
     private CardLayout card;
+    private UserManagementPanel userPanel;
+    private ActivityHistoryPanel activityHistoryPanel;
+    private StatisticsPanel statisticsPanel;
+    private SettingsPanel settingsPanel;
     HeaderPanel header = new HeaderPanel();
     SidebarPanel side;
 
@@ -48,7 +56,22 @@ public class MainFrame extends javax.swing.JFrame {
         //Khởi tạo giao diện xe vào bãi
         parkingEntryPanel= new ParkingEntryPanel();
         contenPanel.add(parkingEntryPanel, "parkingEntry");
-
+        
+        //Khoi tao giao dien quan ly nguoi dung
+        userPanel = new UserManagementPanel();
+        contenPanel.add(userPanel, "userPanel");
+        
+        //Khoi tao giao dien lich su
+        activityHistoryPanel = new ActivityHistoryPanel();
+        contenPanel.add(activityHistoryPanel, "actHistory");
+        
+        //Khoi tao giao dien thong ke
+        statisticsPanel = new StatisticsPanel();
+        contenPanel.add(statisticsPanel, "statistic");
+        
+        //Khoi tao giao dien cai dat
+        settingsPanel = new SettingsPanel();
+        contenPanel.add(settingsPanel,"setting");
     }
 
 
