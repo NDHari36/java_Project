@@ -21,9 +21,9 @@ public class AuthController {
     private final LoginFrame view;
     private final AuthService authService;
 
-    public AuthController(LoginFrame view) {
+    public AuthController(LoginFrame view,AuthService authService ) {
         this.view = view;
-        this.authService = new AuthService();
+        this.authService = authService;
     }
 
     public void handleLogin() {

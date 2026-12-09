@@ -3,38 +3,36 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package hello.smartpark.view;
-import hello.smartpark.view.panel.tracuuve;
-import java.awt.BorderLayout;
-import java.awt.CardLayout;
-import java.awt.Color;
-import java.awt.Font;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
-import hello.smartpark.view.panel.QlyBangGia;
+
+import hello.smartpark.session.UserSession;
+import hello.smartpark.view.auth.LoginFrame;
+import hello.smartpark.view.parking.ParkingEntryPanel;
+import hello.smartpark.view.shift.WorkShiftPanel;
+import hello.smartpark.view.ticket.PayingPanel;
 import hello.smartpark.view.panel.QLyMap;
+import hello.smartpark.view.panel.QlyBangGia;
 import hello.smartpark.view.panel.QlyMatVe;
+import hello.smartpark.view.panel.tracuuve;
+
+import java.awt.CardLayout;
+
 /**
  *
  * @author PC
  */
 public class MainFrame extends javax.swing.JFrame {
 
-    private final CardLayout card = new CardLayout();
-    private final HeaderPanel header = new HeaderPanel();
-    private final SidebarPanel sider = new SidebarPanel();
-
-    private final JPanel homePanel = createHomePanel();
-    private final tracuuve traCuuVePanel = new tracuuve();
-    private final QlyBangGia bangGiaPanel = new QlyBangGia();
-    private final QLyMap viTriPanel = new QLyMap();
-    private final QlyMatVe matVePanel = new QlyMatVe();
-    
-    public static final String CARD_HOME = "home";
-    public static final String CARD_TRA_CUU_VE = "tracuuve";
-    public static final String CARD_BANG_GIA = "banggia";
-    public static final String CARD_VI_TRI = "vitri";
-    public static final String CARD_MAT_VE = "matve";
+    private final WorkShiftPanel workShiftPanel;
+    private final ParkingEntryPanel parkingEntryPanel;
+    private final PayingPanel payingPanel;
+    private final OverView overviewPanel;
+    private final QLyMap qLyMap;
+    private final QlyBangGia qLyBangGia;
+    private final QlyMatVe qLyMatVe;
+    private final tracuuve traCuuVe;
+    private final CardLayout card;
+    HeaderPanel header = new HeaderPanel();
+    SidebarPanel side;
 
     /**
      * Creates new form MainFrame
@@ -42,37 +40,59 @@ public class MainFrame extends javax.swing.JFrame {
     public MainFrame() {
         initComponents();
 
+        card = new CardLayout();
+        // Thêm các jpanel vào mainframe
+        side = new SidebarPanel(this);
+        sideBarPanel.setLayout(new java.awt.BorderLayout());
+        sideBarPanel.add(side, java.awt.BorderLayout.CENTER);
+        headerPanel.setLayout(new java.awt.BorderLayout());
+        headerPanel.add(header, java.awt.BorderLayout.CENTER);
+
         contenPanel.setLayout(card);
-        contenPanel.add(homePanel, CARD_HOME);
-        contenPanel.add(traCuuVePanel, CARD_TRA_CUU_VE);
-        contenPanel.add(bangGiaPanel, CARD_BANG_GIA);
-        contenPanel.add(viTriPanel, CARD_VI_TRI);
-        contenPanel.add(matVePanel, CARD_MAT_VE);
 
-        // Header + Sidebar
-        headerPanel.setLayout(new BorderLayout());
-        headerPanel.add(header, BorderLayout.CENTER);
-        sideBarPanel.setLayout(new BorderLayout());
-        sideBarPanel.add(sider, BorderLayout.CENTER);
+        overviewPanel = new OverView();
+        contenPanel.add(overviewPanel, "overview");
+        showPanel("overview");
 
-        // Gắn sự kiện nút sidebar → đổi panel
-        sider.setNavigationListener(this::showCard);
+        // Khởi tạo giao diện quản lý ca
+        workShiftPanel = new WorkShiftPanel();
+        contenPanel.add(workShiftPanel, "workShift");
+        
+        //Khởi tạo giao diện xe vào bãi
+        parkingEntryPanel= new ParkingEntryPanel();
+        contenPanel.add(parkingEntryPanel, "parkingEntry");
+        //khời tạo giao diện xe ra bãi - thanh toán
+        payingPanel = new PayingPanel();
+        contenPanel.add(payingPanel, "paying");
+        
+        //khởi tạo giao diện Quan ly map
+        qLyMap = new QLyMap();
+        contenPanel.add(qLyMap,"qLyMap");
+        //khởi tạo giao diện Quan ly bang gia
+        qLyBangGia = new QlyBangGia();
+        contenPanel.add(qLyBangGia,"qLyBangGia");
+        //khởi tạo giao diện Quan ly mat ve
+        qLyMatVe = new QlyMatVe();
+        contenPanel.add(qLyMatVe,"qlyMatVe");
+        //khởi tạo giao diện tra cuu ve
+        traCuuVe = new tracuuve();
+        contenPanel.add(traCuuVe,"traCuuVe");
+    }
 
-        // Mặc định hiển thị trang chủ (KHÔNG hiện tra cứu vé)
-        card.show(contenPanel, CARD_HOME);
+
+    public void showPanel(String namePanel) {
+        if ("overview".equals(namePanel) && overviewPanel != null) {
+            overviewPanel.refreshDashboard();
+        }
+        card.show(contenPanel, namePanel);
     }
-    public void showCard(String cardName) {
-        card.show(contenPanel, cardName);
+
+    public void logout() {
+        UserSession.clearSession();
+        new LoginFrame().setVisible(true);
+        dispose();
     }
-    private JPanel createHomePanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(Color.WHITE);
-        JLabel label = new JLabel("Chào mừng đến SmartPark", SwingConstants.CENTER);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 24));
-        label.setForeground(new Color(60, 60, 60));
-        panel.add(label, BorderLayout.CENTER);
-        return panel;
-    }
+
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -148,6 +168,41 @@ public class MainFrame extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+
+    /**
+     * @param args the command line arguments
+     */
+    public static void main(String args[]) {
+        /* Set the Nimbus look and feel */
+        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
+        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
+         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
+         */
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (ClassNotFoundException ex) {
+            java.util.logging.Logger.getLogger(MainFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+        } catch (InstantiationException ex) {
+            java.util.logging.Logger.getLogger(MainFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+        } catch (IllegalAccessException ex) {
+            java.util.logging.Logger.getLogger(MainFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
+            java.util.logging.Logger.getLogger(MainFrame.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
+        }
+        //</editor-fold>
+
+        /* Create and display the form */
+        java.awt.EventQueue.invokeLater(new Runnable() {
+            public void run() {
+                new MainFrame().setVisible(true);
+            }
+        });
+    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel contenPanel;
