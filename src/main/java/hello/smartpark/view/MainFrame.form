@@ -27,8 +27,8 @@
               <Component id="sideBarPanel" min="-2" max="-2" attributes="0"/>
               <EmptySpace max="-2" attributes="0"/>
               <Group type="103" groupAlignment="0" attributes="0">
-                  <Component id="headerPanel" alignment="1" max="32767" attributes="0"/>
                   <Component id="contenPanel" max="32767" attributes="0"/>
+                  <Component id="headerPanel" max="32767" attributes="0"/>
               </Group>
           </Group>
       </Group>

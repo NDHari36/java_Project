@@ -13,7 +13,10 @@ import hello.smartpark.view.panel.QLyMap;
 import hello.smartpark.view.panel.QlyBangGia;
 import hello.smartpark.view.panel.QlyMatVe;
 import hello.smartpark.view.panel.tracuuve;
-
+import hello.smartpark.view.user_manage.UserManagementPanel;
+import hello.smartpark.view.statistics.StatisticsPanel;
+import hello.smartpark.view.history.ActivityHistoryPanel;
+import hello.smartpark.view.settings.SettingsPanel;
 import java.awt.CardLayout;
 
 /**
@@ -30,6 +33,10 @@ public class MainFrame extends javax.swing.JFrame {
     private final QlyBangGia qLyBangGia;
     private final QlyMatVe qLyMatVe;
     private final tracuuve traCuuVe;
+    private final UserManagementPanel userManagermentPanel;
+    private final StatisticsPanel statisticsPanel;
+    private final ActivityHistoryPanel activityHistoryPanel;
+    private final SettingsPanel settingsPanel;
     private final CardLayout card;
     HeaderPanel header = new HeaderPanel();
     SidebarPanel side;
@@ -57,28 +64,40 @@ public class MainFrame extends javax.swing.JFrame {
         // Khởi tạo giao diện quản lý ca
         workShiftPanel = new WorkShiftPanel();
         contenPanel.add(workShiftPanel, "workShift");
-        
+
         //Khởi tạo giao diện xe vào bãi
-        parkingEntryPanel= new ParkingEntryPanel();
+        parkingEntryPanel = new ParkingEntryPanel();
         contenPanel.add(parkingEntryPanel, "parkingEntry");
         //khời tạo giao diện xe ra bãi - thanh toán
         payingPanel = new PayingPanel();
         contenPanel.add(payingPanel, "paying");
-        
+
         //khởi tạo giao diện Quan ly map
         qLyMap = new QLyMap();
-        contenPanel.add(qLyMap,"qLyMap");
+        contenPanel.add(qLyMap, "qLyMap");
         //khởi tạo giao diện Quan ly bang gia
         qLyBangGia = new QlyBangGia();
-        contenPanel.add(qLyBangGia,"qLyBangGia");
+        contenPanel.add(qLyBangGia, "qLyBangGia");
         //khởi tạo giao diện Quan ly mat ve
         qLyMatVe = new QlyMatVe();
-        contenPanel.add(qLyMatVe,"qlyMatVe");
+        contenPanel.add(qLyMatVe, "qlyMatVe");
         //khởi tạo giao diện tra cuu ve
         traCuuVe = new tracuuve();
-        contenPanel.add(traCuuVe,"traCuuVe");
+        contenPanel.add(traCuuVe, "traCuuVe");
+        
+        //khoi tao giao dien quan ly nguoi dun
+        userManagermentPanel= new UserManagementPanel();
+        contenPanel.add(userManagermentPanel,"userManagermentPanel");
+        //khoi tao giao dien lich sử hoạt động
+        statisticsPanel= new StatisticsPanel();
+        contenPanel.add(statisticsPanel,"statisticsPanel");
+        //khoi tao giao dien thống kê
+        activityHistoryPanel= new ActivityHistoryPanel();
+        contenPanel.add(activityHistoryPanel,"activityHistoryPanel");
+        //khoi tao giao dien cài đặt
+        settingsPanel= new SettingsPanel();
+        contenPanel.add(settingsPanel,"settingsPanel");
     }
-
 
     public void showPanel(String namePanel) {
         if ("overview".equals(namePanel) && overviewPanel != null) {
@@ -149,8 +168,8 @@ public class MainFrame extends javax.swing.JFrame {
                 .addComponent(sideBarPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(headerPanel, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(contenPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                    .addComponent(contenPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(headerPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)

@@ -356,7 +356,7 @@ public class PayingPanel extends javax.swing.JPanel {
                 .addContainerGap(54, Short.MAX_VALUE))
         );
 
-        jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(210, 225, 245)));
+        jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(210, 225, 245), 3));
 
         jLabel21.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel21.setText("Phương thức thanh toán");
@@ -413,6 +413,11 @@ public class PayingPanel extends javax.swing.JPanel {
         jLabel2.setText("Nhập mã vẽ");
 
         jTextFieldTimKiem.setText("Tìm kiếm");
+        jTextFieldTimKiem.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jTextFieldTimKiemMouseClicked(evt);
+            }
+        });
 
         jButtonTraCuu.setBackground(new java.awt.Color(51, 102, 255));
         jButtonTraCuu.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -481,7 +486,7 @@ public class PayingPanel extends javax.swing.JPanel {
                     .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(51, 51, 51)
                 .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(49, Short.MAX_VALUE))
+                .addContainerGap(45, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -499,6 +504,11 @@ public class PayingPanel extends javax.swing.JPanel {
         // TODO add your handling code here:
         capNhatNutThanhToan();
     }//GEN-LAST:event_jCheckBox1ActionPerformed
+
+    private void jTextFieldTimKiemMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldTimKiemMouseClicked
+        // TODO add your handling code here:
+        jTextFieldTimKiem.setText("");
+    }//GEN-LAST:event_jTextFieldTimKiemMouseClicked
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

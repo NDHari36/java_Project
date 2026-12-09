@@ -31,7 +31,7 @@ public class WorkShiftPanel extends javax.swing.JPanel {
     private static final DateTimeFormatter dateTime
             = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    private WorkShiftController workShiftController;
+    private final WorkShiftController workShiftController;
     private List<WorkShift> danhSachCa = new ArrayList<>();
 
     /**
@@ -161,12 +161,9 @@ public class WorkShiftPanel extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        jScrollPane2 = new javax.swing.JScrollPane();
+        jTable1 = new javax.swing.JTable();
         jLabelTitle = new javax.swing.JLabel();
-        jButtonCreate = new javax.swing.JButton();
-        jButtonStart = new javax.swing.JButton();
-        jButtonEnd = new javax.swing.JButton();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        jTableList = new javax.swing.JTable();
         jPanel1 = new javax.swing.JPanel();
         jLabel1 = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
@@ -182,62 +179,34 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         jLabelStatus = new javax.swing.JLabel();
         jLabel12 = new javax.swing.JLabel();
         jLabelNhanVien = new javax.swing.JLabel();
+        jPanel2 = new javax.swing.JPanel();
+        jScrollPane1 = new javax.swing.JScrollPane();
+        jTableList = new javax.swing.JTable();
+        jButtonCreate = new javax.swing.JButton();
+        jButtonStart = new javax.swing.JButton();
+        jButtonEnd = new javax.swing.JButton();
         jButtonLoad = new javax.swing.JButton();
+
+        jTable1.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null},
+                {null, null, null, null}
+            },
+            new String [] {
+                "Title 1", "Title 2", "Title 3", "Title 4"
+            }
+        ));
+        jScrollPane2.setViewportView(jTable1);
 
         setBackground(new java.awt.Color(255, 255, 255));
 
-        jLabelTitle.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        jLabelTitle.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
         jLabelTitle.setText("Quản lý ca");
 
-        jButtonCreate.setBackground(new java.awt.Color(51, 102, 255));
-        jButtonCreate.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
-        jButtonCreate.setForeground(new java.awt.Color(255, 255, 255));
-        jButtonCreate.setText("Thêm Ca");
-        jButtonCreate.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButtonCreateActionPerformed(evt);
-            }
-        });
-
-        jButtonStart.setBackground(new java.awt.Color(51, 102, 255));
-        jButtonStart.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
-        jButtonStart.setForeground(new java.awt.Color(255, 255, 255));
-        jButtonStart.setText("Bắt đầu ca");
-        jButtonStart.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButtonStartActionPerformed(evt);
-            }
-        });
-
-        jButtonEnd.setBackground(new java.awt.Color(51, 102, 255));
-        jButtonEnd.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
-        jButtonEnd.setForeground(new java.awt.Color(255, 255, 255));
-        jButtonEnd.setText("Kết thúc ca");
-        jButtonEnd.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButtonEndActionPerformed(evt);
-            }
-        });
-
-        jTableList.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null}
-            },
-            new String [] {
-                "Mã Ca", "Tên Ca", "Lịch", "Thời Gian Làm", "Trạng Thái", "Nhân Viên"
-            }
-        ));
-        jTableList.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                jTableListMouseClicked(evt);
-            }
-        });
-        jScrollPane1.setViewportView(jTableList);
-
         jPanel1.setBackground(new java.awt.Color(255, 255, 255));
+        jPanel1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(210, 225, 245), 3));
 
         jLabel1.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jLabel1.setText("Thông Tin Chi Tiết");
@@ -246,25 +215,25 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         jLabel2.setText("Mã Ca");
 
         jLabelMaCa.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabelMaCa.setText("jLabelMaCa");
+        jLabelMaCa.setText("---");
 
         jLabel4.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel4.setText("Tên Ca");
 
         jLabelName.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabelName.setText("jLabelName");
+        jLabelName.setText("---");
 
         jLabel6.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel6.setText("Lịch");
 
         jLabelTime.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabelTime.setText("jLabelTime");
+        jLabelTime.setText("---");
 
         jLabel8.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel8.setText("Thời Gian Làm");
 
         jLabelTgianLam.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabelTgianLam.setText("jLabelTgianLam");
+        jLabelTgianLam.setText("---");
 
         jButtonKTca.setBackground(new java.awt.Color(51, 102, 255));
         jButtonKTca.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
@@ -280,13 +249,13 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         jLabel10.setText("Trạng Thái");
 
         jLabelStatus.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabelStatus.setText("jLabelStatus");
+        jLabelStatus.setText("---");
 
         jLabel12.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel12.setText("Nhân Viên");
 
         jLabelNhanVien.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabelNhanVien.setText("jLabelNhanVien");
+        jLabelNhanVien.setText("---");
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
@@ -355,6 +324,56 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                 .addGap(38, 38, 38))
         );
 
+        jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(210, 225, 245), 3));
+
+        jTableList.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null},
+                {null, null, null, null, null, null}
+            },
+            new String [] {
+                "Mã Ca", "Tên Ca", "Lịch", "Thời Gian Làm", "Trạng Thái", "Nhân Viên"
+            }
+        ));
+        jTableList.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jTableListMouseClicked(evt);
+            }
+        });
+        jScrollPane1.setViewportView(jTableList);
+
+        jButtonCreate.setBackground(new java.awt.Color(51, 102, 255));
+        jButtonCreate.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
+        jButtonCreate.setForeground(new java.awt.Color(255, 255, 255));
+        jButtonCreate.setText("Thêm Ca");
+        jButtonCreate.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonCreateActionPerformed(evt);
+            }
+        });
+
+        jButtonStart.setBackground(new java.awt.Color(51, 102, 255));
+        jButtonStart.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
+        jButtonStart.setForeground(new java.awt.Color(255, 255, 255));
+        jButtonStart.setText("Bắt đầu ca");
+        jButtonStart.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonStartActionPerformed(evt);
+            }
+        });
+
+        jButtonEnd.setBackground(new java.awt.Color(51, 102, 255));
+        jButtonEnd.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
+        jButtonEnd.setForeground(new java.awt.Color(255, 255, 255));
+        jButtonEnd.setText("Kết thúc ca");
+        jButtonEnd.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jButtonEndActionPerformed(evt);
+            }
+        });
+
         jButtonLoad.setBackground(new java.awt.Color(51, 102, 255));
         jButtonLoad.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
         jButtonLoad.setForeground(new java.awt.Color(255, 255, 255));
@@ -365,48 +384,64 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             }
         });
 
+        javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
+        jPanel2.setLayout(jPanel2Layout);
+        jPanel2Layout.setHorizontalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(17, 17, 17)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addGroup(jPanel2Layout.createSequentialGroup()
+                        .addComponent(jButtonCreate, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(54, 54, 54)
+                        .addComponent(jButtonStart, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(jButtonEnd, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(43, 43, 43)
+                        .addComponent(jButtonLoad, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 608, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap(36, Short.MAX_VALUE))
+        );
+        jPanel2Layout.setVerticalGroup(
+            jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(24, 24, 24)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jButtonCreate)
+                    .addComponent(jButtonStart)
+                    .addComponent(jButtonEnd)
+                    .addComponent(jButtonLoad))
+                .addGap(18, 18, 18)
+                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 279, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(59, Short.MAX_VALUE))
+        );
+
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(56, 56, 56)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                    .addComponent(jScrollPane1, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.PREFERRED_SIZE, 608, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(jButtonCreate, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                                .addComponent(jButtonStart, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE))
-                            .addGroup(layout.createSequentialGroup()
-                                .addComponent(jLabelTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 250, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(0, 0, Short.MAX_VALUE)))
-                        .addGap(52, 52, 52)
-                        .addComponent(jButtonEnd, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(48, 48, 48)
-                        .addComponent(jButtonLoad, javax.swing.GroupLayout.PREFERRED_SIZE, 115, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 62, Short.MAX_VALUE)
+                .addContainerGap(29, Short.MAX_VALUE)
+                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(18, 18, 18)
                 .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(59, 59, 59))
+            .addGroup(layout.createSequentialGroup()
+                .addGap(43, 43, 43)
+                .addComponent(jLabelTitle, javax.swing.GroupLayout.PREFERRED_SIZE, 250, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(46, 46, 46)
-                .addComponent(jLabelTitle)
-                .addGap(70, 70, 70)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addGap(65, 65, 65)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
                     .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(jButtonCreate)
-                            .addComponent(jButtonStart)
-                            .addComponent(jButtonEnd)
-                            .addComponent(jButtonLoad))
-                        .addGap(81, 81, 81)
-                        .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 279, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                .addContainerGap(125, Short.MAX_VALUE))
+                        .addComponent(jLabelTitle)
+                        .addGap(77, 77, 77)
+                        .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(52, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -475,10 +510,6 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         // TODO add your handling code here:
         User user = UserSession.getCurrentUser();
         if (user == null) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Không tìm thấy tài khoản đăng nhập."
-            );
             return;
         }
         WorkShift ca = getCaDangChon();
@@ -594,7 +625,10 @@ public class WorkShiftPanel extends javax.swing.JPanel {
     private javax.swing.JLabel jLabelTime;
     private javax.swing.JLabel jLabelTitle;
     private javax.swing.JPanel jPanel1;
+    private javax.swing.JPanel jPanel2;
     private javax.swing.JScrollPane jScrollPane1;
+    private javax.swing.JScrollPane jScrollPane2;
+    private javax.swing.JTable jTable1;
     private javax.swing.JTable jTableList;
     // End of variables declaration//GEN-END:variables
 }

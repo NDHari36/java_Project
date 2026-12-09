@@ -640,6 +640,11 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
 
         jTextFieldTimkiem.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jTextFieldTimkiem.setText("Tìm kiếm");
+        jTextFieldTimkiem.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jTextFieldTimkiemMouseClicked(evt);
+            }
+        });
         jTextFieldTimkiem.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jTextFieldTimkiemActionPerformed(evt);
@@ -932,6 +937,11 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
 
         jTextFieldBienSo.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jTextFieldBienSo.setText("Biển số");
+        jTextFieldBienSo.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jTextFieldBienSoMouseClicked(evt);
+            }
+        });
         jTextFieldBienSo.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jTextFieldBienSoActionPerformed(evt);
@@ -1283,6 +1293,16 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         // TODO add your handling code here:
         jTextFieldTimkiem.setText("");
     }//GEN-LAST:event_jTextFieldTimkiemActionPerformed
+
+    private void jTextFieldTimkiemMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldTimkiemMouseClicked
+        // TODO add your handling code here:
+        jTextFieldTimkiem.setText("");
+    }//GEN-LAST:event_jTextFieldTimkiemMouseClicked
+
+    private void jTextFieldBienSoMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldBienSoMouseClicked
+        // TODO add your handling code here:
+        jTextFieldBienSo.setText("");
+    }//GEN-LAST:event_jTextFieldBienSoMouseClicked
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

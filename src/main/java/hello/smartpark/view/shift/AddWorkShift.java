@@ -96,7 +96,7 @@ public class AddWorkShift extends javax.swing.JFrame {
         jButtonCreate.setBackground(new java.awt.Color(51, 102, 255));
         jButtonCreate.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         jButtonCreate.setForeground(new java.awt.Color(255, 255, 255));
-        jButtonCreate.setText("Them ca");
+        jButtonCreate.setText("Thêm Ca");
         jButtonCreate.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonCreateActionPerformed(evt);
@@ -115,15 +115,35 @@ public class AddWorkShift extends javax.swing.JFrame {
 
         jTextFieldName.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jTextFieldName.setText("Tên");
+        jTextFieldName.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jTextFieldNameMouseClicked(evt);
+            }
+        });
 
         jTextFieldStart.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jTextFieldStart.setText("KT");
+        jTextFieldStart.setText("Thời gian bắt đầu");
+        jTextFieldStart.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jTextFieldStartMouseClicked(evt);
+            }
+        });
 
         jTextFieldEnd.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jTextFieldEnd.setText("Thời gian bđ");
+        jTextFieldEnd.setText("Thời gian kết thúc");
+        jTextFieldEnd.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jTextFieldEndMouseClicked(evt);
+            }
+        });
 
         jTextFieldNote.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jTextFieldNote.setText("Note");
+        jTextFieldNote.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                jTextFieldNoteMouseClicked(evt);
+            }
+        });
 
         jComboBoxNhanVien.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jComboBoxNhanVien.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
@@ -133,10 +153,10 @@ public class AddWorkShift extends javax.swing.JFrame {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(205, 205, 205)
+                .addGap(166, 166, 166)
                 .addComponent(jButtonCreate, javax.swing.GroupLayout.PREFERRED_SIZE, 122, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(45, 45, 45)
-                .addComponent(jButtonCancel, javax.swing.GroupLayout.PREFERRED_SIZE, 107, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(48, 48, 48)
+                .addComponent(jButtonCancel, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
             .addGroup(layout.createSequentialGroup()
                 .addGap(86, 86, 86)
@@ -262,6 +282,26 @@ public class AddWorkShift extends javax.swing.JFrame {
         // TODO add your handling code here:
         this.dispose();
     }//GEN-LAST:event_jButtonCancelActionPerformed
+
+    private void jTextFieldNameMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldNameMouseClicked
+        // TODO add your handling code here:
+        jTextFieldName.setText("");
+    }//GEN-LAST:event_jTextFieldNameMouseClicked
+
+    private void jTextFieldStartMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldStartMouseClicked
+        // TODO add your handling code here:
+        jTextFieldStart.setText("");
+    }//GEN-LAST:event_jTextFieldStartMouseClicked
+
+    private void jTextFieldEndMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldEndMouseClicked
+        // TODO add your handling code here:
+        jTextFieldEnd.setText("");
+    }//GEN-LAST:event_jTextFieldEndMouseClicked
+
+    private void jTextFieldNoteMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldNoteMouseClicked
+        // TODO add your handling code here:
+        jTextFieldNote.setText("");
+    }//GEN-LAST:event_jTextFieldNoteMouseClicked
 
     /**
      * @param args the command line arguments
