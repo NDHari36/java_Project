@@ -75,15 +75,14 @@ public class MatVeDAO {
                 .setScale(0, RoundingMode.HALF_UP);
     }
 
-    // Xác nhận xử lý mất vé: cập nhật giờ ra, tổng tiền và chuyển status sang LOST
+    // Xác nhận xử lý mất vé: cập nhật giờ ra và chuyển status sang LOST
     public void confirmLostTicket(long ticketId, BigDecimal totalFee) throws SQLException {
         String sql = "UPDATE parking_tickets " +
-                     "SET exit_time = NOW(), total_fee = ?, status = 'LOST' " +
+                     "SET exit_time = NOW(), status = 'LOST' " +
                      "WHERE ticket_id = ? AND status = 'PARKING'";
         try (Connection conn = JDBCConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setBigDecimal(1, totalFee);
-            ps.setLong(2, ticketId);
+            ps.setLong(1, ticketId);
             int rows = ps.executeUpdate();
             if (rows == 0) {
                 throw new SQLException("Vé này đã được xử lý trước đó hoặc không còn ở trạng thái đang gửi!");

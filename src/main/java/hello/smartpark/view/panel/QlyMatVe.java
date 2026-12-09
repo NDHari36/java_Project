@@ -44,6 +44,10 @@ public class QlyMatVe extends javax.swing.JPanel {
 
         txtbienso.setText("");
         txtbienso.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtbienso.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(203, 213, 225), 1),
+                BorderFactory.createEmptyBorder(4, 10, 4, 10)
+        ));
         btntracuu.setText("Tra cứu");
 
         // 1. Tiêu đề "Xử lý mất vé" kèm icon bánh răng xanh giống ảnh mẫu
