@@ -218,7 +218,7 @@ public class WorkShiftDAO {
 
         return shifts;
     }
-    // Mở ca đã lên kế hoạch nếu người thao tác được phân công hoặc là Admin.
+    // Chỉ nhân viên đang hoạt động được phân công mới được mở ca đã lên kế hoạch.
     public boolean openShift(long shiftId, long userId) throws SQLException {
         String sql = """
         UPDATE work_shifts ws
@@ -231,15 +231,12 @@ public class WorkShiftDAO {
               EXISTS (
                   SELECT 1
                   FROM shift_assignments sa
+                  JOIN users u ON u.user_id = sa.user_id
+                  JOIN roles r ON r.role_id = u.role_id
                   WHERE sa.shift_id = ws.shift_id
                     AND sa.user_id = ?
-              )
-              OR EXISTS (
-                  SELECT 1
-                  FROM users u
-                  JOIN roles r ON u.role_id = r.role_id
-                  WHERE u.user_id = ?
-                    AND r.role_name = 'ADMIN'
+                    AND u.status = 'ACTIVE'
+                    AND r.role_name = 'EMPLOYEE'
               )
           )
         """;
@@ -251,12 +248,11 @@ public class WorkShiftDAO {
                 ps.setLong(1, userId);
                 ps.setLong(2, shiftId);
                 ps.setLong(3, userId);
-                ps.setLong(4, userId);
                 return ps.executeUpdate() == 1;
             }
         }
     }
-    // Kết thúc trực tiếp ca đang mở và ghi người kết thúc ca.
+    // Chỉ nhân viên đang hoạt động được phân công mới được kết thúc ca đang mở.
     public boolean endShift(long shiftId, long userId) throws SQLException {
         String sql = """
         UPDATE work_shifts ws
@@ -269,15 +265,12 @@ public class WorkShiftDAO {
               EXISTS (
                   SELECT 1
                   FROM shift_assignments sa
+                  JOIN users u ON u.user_id = sa.user_id
+                  JOIN roles r ON r.role_id = u.role_id
                   WHERE sa.shift_id = ws.shift_id
                     AND sa.user_id = ?
-              )
-              OR EXISTS (
-                  SELECT 1
-                  FROM users u
-                  JOIN roles r ON u.role_id = r.role_id
-                  WHERE u.user_id = ?
-                    AND r.role_name = 'ADMIN'
+                    AND u.status = 'ACTIVE'
+                    AND r.role_name = 'EMPLOYEE'
               )
           )
         """;
@@ -290,7 +283,6 @@ public class WorkShiftDAO {
                 ps.setLong(1, userId);
                 ps.setLong(2, shiftId);
                 ps.setLong(3, userId);
-                ps.setLong(4, userId);
                 return ps.executeUpdate() == 1;
             }
         }

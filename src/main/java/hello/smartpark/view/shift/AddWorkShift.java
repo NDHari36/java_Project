@@ -51,6 +51,7 @@ public class AddWorkShift extends javax.swing.JFrame {
         loadEmployees();
     }
 
+    // Tải danh sách nhân viên đang hoạt động vào ô phân công.
     private void loadEmployees() {
         try {
             danhSachNhanVien.clear();
@@ -200,7 +201,7 @@ public class AddWorkShift extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButtonCreateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCreateActionPerformed
-        // TODO add your handling code here:
+        // Kiểm tra biểu mẫu và tạo ca cùng nhân viên được chọn.
         String tenCa = jTextFieldName.getText();
         String start = jTextFieldStart.getText().trim();
         String end = jTextFieldEnd.getText().trim();
@@ -279,33 +280,34 @@ public class AddWorkShift extends javax.swing.JFrame {
     }//GEN-LAST:event_jButtonCreateActionPerformed
 
     private void jButtonCancelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCancelActionPerformed
-        // TODO add your handling code here:
+        // Đóng cửa sổ tạo ca mà không lưu.
         this.dispose();
     }//GEN-LAST:event_jButtonCancelActionPerformed
 
     private void jTextFieldNameMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldNameMouseClicked
-        // TODO add your handling code here:
+        // Xóa nội dung gợi ý tên ca khi người dùng nhấn vào ô.
         jTextFieldName.setText("");
     }//GEN-LAST:event_jTextFieldNameMouseClicked
 
     private void jTextFieldStartMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldStartMouseClicked
-        // TODO add your handling code here:
+        // Xóa nội dung gợi ý thời gian bắt đầu khi người dùng nhấn vào ô.
         jTextFieldStart.setText("");
     }//GEN-LAST:event_jTextFieldStartMouseClicked
 
     private void jTextFieldEndMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldEndMouseClicked
-        // TODO add your handling code here:
+        // Xóa nội dung gợi ý thời gian kết thúc khi người dùng nhấn vào ô.
         jTextFieldEnd.setText("");
     }//GEN-LAST:event_jTextFieldEndMouseClicked
 
     private void jTextFieldNoteMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldNoteMouseClicked
-        // TODO add your handling code here:
+        // Xóa nội dung gợi ý ghi chú khi người dùng nhấn vào ô.
         jTextFieldNote.setText("");
     }//GEN-LAST:event_jTextFieldNoteMouseClicked
 
     /**
      * @param args the command line arguments
      */
+    // Khởi chạy cửa sổ thêm ca khi chạy lớp này độc lập.
     public static void main(String args[]) {
         /* Set the Nimbus look and feel */
         //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">

@@ -27,30 +27,32 @@ public class ParkingEntryController {
         this.parkingEntryService = Objects.requireNonNull(parkingEntryService);
     }
 
-    // Lấy loại phương tiện
+    // Lấy các loại xe đang hoạt động cho màn hình xe vào.
     public List<VehicleType> getActiveVehicleTypes() throws SQLException {
         return parkingEntryService.getActiveVehicleTypes();
     }
 
-    // Tìm xe theo biển số
+    // Tìm xe đã đăng ký theo biển số.
     public Vehicle findVehicleByLicensePlate(String licensePlate)
             throws SQLException {
 
         return parkingEntryService.findVehicleByLicensePlate(licensePlate);
     }
 
-    // Lấy vị trí đỗ
+    // Lấy vị trí đỗ phù hợp với loại xe được chọn.
     public List<ParkingSlot> getParkingSlots(int vehicleTypeId)
             throws SQLException {
 
         return parkingEntryService.getParkingSlots(vehicleTypeId);
     }
 
+    // Lấy thông tin xe đang chiếm vị trí đỗ được chọn.
     public ParkedVehicleInfo findParkedVehicleBySlot(long slotId)
             throws SQLException {
         return parkingEntryService.findParkedVehicleBySlot(slotId);
     }
 
+    // Chuyển yêu cầu tạo vé ghi nhận xe vào bãi xuống tầng service.
     public ParkingTicket createVehicleEntry(
             String licensePlate,
             int vehicleTypeId,

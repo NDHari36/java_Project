@@ -26,6 +26,7 @@ public class ParkingPaymentService {
         );
     }
 
+    // Tìm vé đang gửi và tính phí hiện tại để hiển thị.
     public ParkingPayment findActiveTicket(String ticketCode, long userId)
             throws SQLException {
         if (ticketCode == null || ticketCode.trim().isEmpty()) {
@@ -54,6 +55,7 @@ public class ParkingPaymentService {
         return null;
     }
 
+    // Tính phí và ghi nhận thanh toán tiền mặt cho vé đang gửi.
     public ParkingPayment payCash(String ticketCode, long userId)
             throws SQLException {
         if (ticketCode == null || ticketCode.trim().isEmpty()) {
@@ -76,6 +78,7 @@ public class ParkingPaymentService {
         return parkingPaymentDAO.processCashPayment(payment, userId);
     }
 
+    // Tính thời gian tính phí và số tiền theo quy tắc giá đã lưu trên vé.
     private void calculateParkingFee(ParkingPayment payment) {
         LocalDateTime entryTime = payment.getEntryTime();
         LocalDateTime exitTime = payment.getExitTime();

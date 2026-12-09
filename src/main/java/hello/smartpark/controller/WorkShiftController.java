@@ -26,10 +26,12 @@ public class WorkShiftController {
     }
 
     // Lấy danh sách tất cả ca làm việc
+    // Chuyển yêu cầu lấy toàn bộ ca làm việc xuống tầng service.
     public List<WorkShift> getAllWorkShifts() throws SQLException {
         return workShiftService.getAllWorkShifts();
     }
 
+    // Chuyển thông tin ca mới và nhân viên được phân công xuống tầng service.
     public boolean createShiftWithAssignments(
             WorkShift ca,
             List<ShiftAssignment> danhSachPhanCong
@@ -39,21 +41,21 @@ public class WorkShiftController {
         );
     }
 
-// Lấy danh sách ca theo tài khoản đăng nhập
+    // Lấy danh sách ca mà tài khoản đăng nhập được phép xem.
 
     public List<WorkShift> getWorkShiftsForUser(long userId) throws SQLException {
         return workShiftService.getWorkShiftsForUser(userId);
     }
-    // Bắt đầu ca
-
+    // Chuyển yêu cầu bắt đầu ca đã phân công xuống tầng service.
     public boolean openShift(long shiftId, long userId) throws SQLException {
         return workShiftService.openShift(shiftId, userId);
     }
 
-// Kết thúc ca
+    // Chuyển yêu cầu kết thúc ca đang mở xuống tầng service.
     public boolean endShift(long shiftId, long userId) throws SQLException {
         return workShiftService.endShift(shiftId, userId);
     }
+    // Tìm ca đang mở được phân công cho tài khoản.
     public Long getOpenShiftAssignedToUser(long userId) throws SQLException {
     return workShiftService.getOpenShiftAssignedToUser(userId);
 }

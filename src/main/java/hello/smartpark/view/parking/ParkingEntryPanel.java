@@ -91,6 +91,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         hienThiViTriTheoBai();
     }
 
+    // Tải loại xe đang hoạt động vào các danh sách chọn trên giao diện.
     private void loadVehicleTypes() {
         try {
             dangNapLoaiXe = true;
@@ -222,6 +223,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         capNhatNutXacNhan();
     }
 
+    // Tải và hiển thị vị trí đỗ phù hợp với loại xe đang chọn.
     private void loadParkingSlots() {
         VehicleType type = getLoaiXeDangChon();
 

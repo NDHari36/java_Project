@@ -26,6 +26,7 @@ public class AuthController {
         this.authService = authService;
     }
 
+    // Xác thực thông tin đăng nhập và mở giao diện chính nếu thành công.
     public void handleLogin() {
 
         // Lấy dữ liệu từ giao diện

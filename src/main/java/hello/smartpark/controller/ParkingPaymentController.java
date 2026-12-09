@@ -23,11 +23,13 @@ public class ParkingPaymentController {
         );
     }
 
+    // Chuyển yêu cầu tra cứu vé đang gửi xuống tầng service.
     public ParkingPayment findActiveTicket(String ticketCode, long userId)
             throws SQLException {
         return parkingPaymentService.findActiveTicket(ticketCode, userId);
     }
 
+    // Chuyển yêu cầu thanh toán tiền mặt xuống tầng service.
     public ParkingPayment payCash(String ticketCode, long userId)
             throws SQLException {
         return parkingPaymentService.payCash(ticketCode, userId);

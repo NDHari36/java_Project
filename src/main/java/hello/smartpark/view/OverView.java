@@ -39,6 +39,7 @@ public class OverView extends javax.swing.JPanel {
         clearTablePlaceholderRows();
     }
 
+    // Tải lại số liệu tổng quan và danh sách hoạt động gần đây không lọc.
     public void refreshDashboard() {
         try {
             displayDashboard(overviewService.loadDashboard());
@@ -53,11 +54,13 @@ public class OverView extends javax.swing.JPanel {
         loadRecentActivities("");
     }
 
+    // Xóa các dòng mẫu trước khi hiển thị dữ liệu hoạt động thực tế.
     private void clearTablePlaceholderRows() {
         DefaultTableModel model = (DefaultTableModel) jTableHD.getModel();
         model.setRowCount(0);
     }
 
+    // Hiển thị các chỉ số tổng hợp và tình trạng lấp đầy trên trang tổng quan.
     private void displayDashboard(OverviewStats stats) {
         NumberFormat numberFormat = NumberFormat.getNumberInstance(VIETNAM);
         NumberFormat currencyFormat = NumberFormat.getCurrencyInstance(VIETNAM);
@@ -86,16 +89,19 @@ public class OverView extends javax.swing.JPanel {
 
     }
 
+    // Tải bất đồng bộ các hoạt động gần đây theo biển số được yêu cầu.
     private void loadRecentActivities(String licensePlate) {
         int requestId = ++activitySearchRequest;
 
         new SwingWorker<List<RecentParkingActivity>, Void>() {
+            // Tải dữ liệu hoạt động trong luồng nền, không chặn giao diện.
             @Override
             protected List<RecentParkingActivity> doInBackground()
                     throws SQLException {
                 return overviewService.findRecentActivities(licensePlate);
             }
 
+            // Cập nhật bảng hoạt động trên luồng giao diện sau khi tải xong.
             @Override
             protected void done() {
                 if (requestId != activitySearchRequest) {
@@ -113,6 +119,7 @@ public class OverView extends javax.swing.JPanel {
         }.execute();
     }
 
+    // Thay dữ liệu trong bảng hoạt động bằng kết quả truy vấn mới nhất.
     private void updateActivityTable(List<RecentParkingActivity> activities) {
         DefaultTableModel model = (DefaultTableModel) jTableHD.getModel();
         model.setRowCount(0);
@@ -128,6 +135,7 @@ public class OverView extends javax.swing.JPanel {
         }
     }
 
+    // Hiển thị thông báo khi tải hoạt động gần đây thất bại.
     private void showActivityLoadError(Throwable loi) {
         JOptionPane.showMessageDialog(
                 this,
@@ -494,12 +502,12 @@ public class OverView extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButtonTimKiemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonTimKiemActionPerformed
-        // TODO add your handling code here:
+        // Tìm hoạt động gửi xe gần đây theo biển số đã nhập.
         loadRecentActivities(jTextFieldTimKiem.getText());
     }//GEN-LAST:event_jButtonTimKiemActionPerformed
 
     private void jTextFieldTimKiemMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldTimKiemMouseClicked
-        // TODO add your handling code here:
+        // Xóa nội dung ô tìm kiếm khi người dùng nhấn vào.
         jTextFieldTimKiem.setText("");
     }//GEN-LAST:event_jTextFieldTimKiemMouseClicked
 

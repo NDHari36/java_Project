@@ -33,10 +33,12 @@ public class WorkShiftService {
         );
     }
 
+    // Lấy toàn bộ ca làm việc từ tầng truy cập dữ liệu.
     public List<WorkShift> getAllWorkShifts() throws SQLException {
         return workShiftDAO.getAllWorkShifts();
     }
 
+    // Kiểm tra ca mới và danh sách nhân viên được phân công trước khi lưu.
     public boolean createShiftWithAssignments(
             WorkShift ca,
             List<ShiftAssignment> danhSachPhanCong
@@ -100,6 +102,7 @@ public class WorkShiftService {
 
 // Lấy danh sách ca theo tài khoản đăng nhập
 
+    // Lấy danh sách ca mà tài khoản được phép xem.
     public List<WorkShift> getWorkShiftsForUser(long userId) throws SQLException {
         if (userId <= 0) {
             throw new IllegalArgumentException("Tài khoản không hợp lệ.");
@@ -107,16 +110,19 @@ public class WorkShiftService {
         return workShiftDAO.getWorkShiftsForUser(userId);
     }
 // Bắt đầu ca
+    // Bắt đầu ca đã lên kế hoạch sau khi kiểm tra nhân viên và trạng thái ca.
     public boolean openShift(long shiftId, long userId) throws SQLException {
         validateShiftTransition(shiftId, userId, "PLANNED");
         return workShiftDAO.openShift(shiftId, userId);
     }
 // Kết thúc ca
+    // Kết thúc ca đang mở sau khi kiểm tra nhân viên và trạng thái ca.
     public boolean endShift(long shiftId, long userId) throws SQLException {
         validateShiftTransition(shiftId, userId, "OPEN");
         return workShiftDAO.endShift(shiftId, userId);
     }
 
+    // Kiểm tra tài khoản và trạng thái ca trước khi bắt đầu hoặc kết thúc.
     private void validateShiftTransition(
             long shiftId,
             long userId,
@@ -127,6 +133,14 @@ public class WorkShiftService {
                     "Thông tin ca hoặc tài khoản không hợp lệ."
             );
         }
+        User user = userDAO.findById(userId);
+        if (user == null
+                || !"ACTIVE".equals(user.getStatus())
+                || !"EMPLOYEE".equalsIgnoreCase(user.getRoleName())) {
+            throw new IllegalArgumentException(
+                    "Chỉ nhân viên đang hoạt động mới được bắt đầu hoặc kết thúc ca."
+            );
+        }
         String currentStatus = workShiftDAO.getShiftStatus(shiftId);
         if (currentStatus == null || !expectedStatus.equals(currentStatus)) {
             throw new IllegalArgumentException(
@@ -134,6 +148,7 @@ public class WorkShiftService {
             );
         }
     }
+    // Tìm ca đang mở được phân công cho tài khoản.
     public Long getOpenShiftAssignedToUser(long userId) throws SQLException {
 
     if (userId <= 0) {

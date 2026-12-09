@@ -26,6 +26,7 @@ public class OverviewService {
         );
     }
 
+    // Tải số liệu tổng quan trong ngày và tính tỷ lệ lấp đầy bãi xe.
     public OverviewStats loadDashboard() throws SQLException {
         LocalDate today = LocalDate.now();
         OverviewStats stats = overviewDAO.loadDashboard(
@@ -41,6 +42,7 @@ public class OverviewService {
         return stats;
     }
 
+    // Tìm các hoạt động gửi xe gần đây, có thể lọc theo biển số.
     public List<RecentParkingActivity> findRecentActivities(String licensePlate)
             throws SQLException {
         String normalizedPlate = licensePlate == null

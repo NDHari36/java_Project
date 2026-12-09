@@ -26,15 +26,18 @@ public class LoginFrame extends javax.swing.JFrame {
         // set nút khi enter
         getRootPane().setDefaultButton(jButtonLogin);
     }
+    // Lấy tên đăng nhập đang được nhập trong biểu mẫu.
     public String getUsername(){
         return jTextFielUserName.getText();
     }
+    // Lấy mật khẩu đang được nhập trong biểu mẫu.
     public String getPassword(){
         return new String(jPasswordField.getPassword());
     }
     public void thongBao(String noiDung){
         jLabelThongBao.setText(noiDung);
     }
+    // Xóa nội dung mật khẩu sau khi đăng nhập thất bại.
     public void clearMK(){
         jPasswordField.setText("");
     }
@@ -198,24 +201,25 @@ public class LoginFrame extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButtonLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonLoginActionPerformed
-        // TODO add your handling code here:
+        // Xóa thông báo cũ và gửi yêu cầu đăng nhập.
         jLabelThongBao.setText("");
         controller.handleLogin();
     }//GEN-LAST:event_jButtonLoginActionPerformed
 
     private void jTextFielUserNameFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_jTextFielUserNameFocusGained
-        // TODO add your handling code here:
+        // Xóa nội dung gợi ý khi ô tên đăng nhập được chọn.
         jTextFielUserName.setText("");
     }//GEN-LAST:event_jTextFielUserNameFocusGained
 
     private void jPasswordFieldFocusGained(java.awt.event.FocusEvent evt) {//GEN-FIRST:event_jPasswordFieldFocusGained
-        // TODO add your handling code here:
+        // Xóa nội dung gợi ý khi ô mật khẩu được chọn.
         jPasswordField.setText("");
     }//GEN-LAST:event_jPasswordFieldFocusGained
 
     /**
      * @param args the command line arguments
      */
+    // Khởi chạy cửa sổ đăng nhập khi chạy lớp này độc lập.
     public static void main(String args[]) {
         /* Set the Nimbus look and feel */
         //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">

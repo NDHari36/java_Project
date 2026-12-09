@@ -42,14 +42,33 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         WorkShiftDAO dao = new WorkShiftDAO();
         WorkShiftService service = new WorkShiftService(dao, new UserDAO());
         workShiftController = new WorkShiftController(service);
+        capNhatQuyenThaoTacCa();
         loadWorkShifts();
     }
 
+    private boolean laNhanVien() {
+        User user = UserSession.getCurrentUser();
+        return user != null
+                && "EMPLOYEE".equalsIgnoreCase(user.getRoleName());
+    }
+
+    private void capNhatQuyenThaoTacCa() {
+        boolean duocThaoTac = laNhanVien();
+        jButtonStart.setEnabled(false);
+        jButtonEnd.setEnabled(false);
+        jButtonKTca.setEnabled(false);
+        jButtonStart.setVisible(duocThaoTac);
+        jButtonEnd.setVisible(duocThaoTac);
+        jButtonKTca.setVisible(duocThaoTac);
+    }
+
+    // Tải danh sách ca được phép xem vào bảng quản lý ca.
     private void loadWorkShifts() {
         User user = UserSession.getCurrentUser();
         if (user == null) {
             return;
         }
+        capNhatQuyenThaoTacCa();
         try {
             danhSachCa = workShiftController.getWorkShiftsForUser(user.getUserId());
             DefaultTableModel model = (DefaultTableModel) jTableList.getModel();
@@ -89,9 +108,16 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             return;
         }
         WorkShift ca = danhSachCa.get(dongModel);
-        jButtonStart.setEnabled("PLANNED".equals(ca.getStatus()));
-        jButtonEnd.setEnabled("OPEN".equals(ca.getStatus()));
-        jButtonKTca.setEnabled("OPEN".equals(ca.getStatus()));
+        boolean duocThaoTac = laNhanVien();
+        jButtonStart.setEnabled(
+                duocThaoTac && "PLANNED".equals(ca.getStatus())
+        );
+        jButtonEnd.setEnabled(
+                duocThaoTac && "OPEN".equals(ca.getStatus())
+        );
+        jButtonKTca.setEnabled(
+                duocThaoTac && "OPEN".equals(ca.getStatus())
+        );
         jLabelMaCa.setText(String.valueOf(ca.getShiftId()));
         jLabelName.setText(ca.getShiftName());
         jLabelTime.setText(dinhDangLichCa(ca));
@@ -446,23 +472,23 @@ public class WorkShiftPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jButtonCreateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonCreateActionPerformed
-        // TODO add your handling code here:
+        // Mở biểu mẫu tạo ca làm việc và phân công nhân viên.
         AddWorkShift add = new AddWorkShift();
         add.setVisible(true);
     }//GEN-LAST:event_jButtonCreateActionPerformed
 
     private void jButtonLoadActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonLoadActionPerformed
-        // TODO add your handling code here:
+        // Tải lại danh sách ca làm việc từ cơ sở dữ liệu.
         loadWorkShifts();
     }//GEN-LAST:event_jButtonLoadActionPerformed
 
     private void jTableListMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTableListMouseClicked
-        // TODO add your handling code here:
+        // Hiển thị chi tiết và thao tác khả dụng của ca được chọn.
         hienThiChiTietCa();
     }//GEN-LAST:event_jTableListMouseClicked
 
     private void jButtonKTcaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonKTcaActionPerformed
-        // TODO add your handling code here:
+        // Xác nhận và kết thúc ca đang mở được chọn.
         // Kiểm tra dòng đang chọn
         User user = UserSession.getCurrentUser();
         WorkShift ca = getCaDangChon();
@@ -507,7 +533,7 @@ public class WorkShiftPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_jButtonKTcaActionPerformed
 
     private void jButtonStartActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonStartActionPerformed
-        // TODO add your handling code here:
+        // Xác nhận và bắt đầu ca đã lên kế hoạch được chọn.
         User user = UserSession.getCurrentUser();
         if (user == null) {
             return;
@@ -553,7 +579,7 @@ public class WorkShiftPanel extends javax.swing.JPanel {
     }//GEN-LAST:event_jButtonStartActionPerformed
 
     private void jButtonEndActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButtonEndActionPerformed
-        // TODO add your handling code here:
+        // Xác nhận và kết thúc ca đang mở được chọn.
         User user = UserSession.getCurrentUser();
         WorkShift ca = getCaDangChon();
         if (user == null) {

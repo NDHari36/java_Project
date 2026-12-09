@@ -22,6 +22,7 @@ public class AuthService {
         this.userDAO = java.util.Objects.requireNonNull(userDAO, "UserDAO không được null");
     }
 
+    // Xác thực tài khoản đang hoạt động bằng tên đăng nhập và mật khẩu.
     public User login(String username, String password) throws SQLException {
         if (username == null || username.trim().isEmpty()) {
             throw new IllegalArgumentException(

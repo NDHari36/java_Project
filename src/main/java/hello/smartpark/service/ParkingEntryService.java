@@ -38,18 +38,18 @@ public class ParkingEntryService {
         this.userDAO = Objects.requireNonNull(userDAO);
     }
 
-    // Lấy danh sách loại phương tiện
+    // Lấy các loại xe đang hoạt động để ghi nhận xe vào bãi.
     public List<VehicleType> getActiveVehicleTypes() throws SQLException {
         return parkingEntryDAO.getActiveVehicleTypes();
     }
 
-    // Tìm phương tiện theo biển số
+    // Tìm xe đã đăng ký theo biển số đã chuẩn hóa.
     public Vehicle findVehicleByLicensePlate(String licensePlate)
             throws SQLException {
         return parkingEntryDAO.findVehicleByLicensePlate(normalizePlate(licensePlate));
     }
 
-    // Lấy danh sách vị trí đỗ phù hợp với loại xe
+    // Lấy các vị trí đỗ phù hợp với loại xe được chọn.
     public List<ParkingSlot> getParkingSlots(int vehicleTypeId)
             throws SQLException {
 
@@ -60,6 +60,7 @@ public class ParkingEntryService {
         return parkingEntryDAO.getParkingSlots(vehicleTypeId);
     }
 
+    // Tìm thông tin xe đang đỗ tại vị trí được chỉ định.
     public ParkedVehicleInfo findParkedVehicleBySlot(long slotId)
             throws SQLException {
         if (slotId <= 0) {
@@ -68,6 +69,7 @@ public class ParkingEntryService {
         return parkingEntryDAO.findParkedVehicleBySlot(slotId);
     }
 
+    // Kiểm tra nhân viên, ca đang mở và thông tin xe trước khi ghi nhận vào bãi.
     public ParkingTicket createVehicleEntry(
             String licensePlate,
             int vehicleTypeId,
@@ -108,6 +110,7 @@ public class ParkingEntryService {
         );
     }
 
+    // Loại bỏ khoảng trắng và chuyển biển số thành chữ hoa trước khi xử lý.
     private String normalizePlate(String licensePlate) {
         if (licensePlate == null || licensePlate.trim().isEmpty()) {
             throw new IllegalArgumentException("Vui lòng nhập biển số xe.");
