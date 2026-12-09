@@ -236,10 +236,6 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                     type.getVehicleTypeId()
             );
 
-            System.out.println("Loại xe: " + type.getTypeName());
-            System.out.println("ID loại xe: " + type.getVehicleTypeId());
-            System.out.println("Số vị trí lấy được: " + danhSachViTri.size());
-
             viTriDangChon = null;
             jLabelViTri.setText("Chưa chọn vị trí");
 
