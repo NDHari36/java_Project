@@ -6,6 +6,8 @@ package hello.smartpark.view.panel;
 import hello.smartpark.dao.BangGiaDAO;
 import hello.smartpark.model.BangGia;
 import hello.smartpark.model.BangGia.VehicleTypeItem;
+import hello.smartpark.model.User;
+import hello.smartpark.session.UserSession;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -26,8 +28,17 @@ public class QlyBangGia extends javax.swing.JPanel {
     public QlyBangGia() {
         initComponents();
         setupIconsAndStyle();
+        applyRolePermissions();
         setupTable();
         loadData();
+    }
+
+    private void applyRolePermissions() {
+        User currentUser = UserSession.getCurrentUser();
+        boolean isAdmin = currentUser != null && "ADMIN".equalsIgnoreCase(currentUser.getRoleName());
+        btnthem.setVisible(isAdmin);
+        btnsua.setVisible(isAdmin);
+        btnxoa.setVisible(isAdmin);
     }
     private void setupIconsAndStyle() {
         Color primaryBlue = new Color(25, 118, 210);
