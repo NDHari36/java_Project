@@ -291,6 +291,10 @@ public class SidebarPanel extends javax.swing.JPanel {
 
     private void jButton5ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton5ActionPerformed
         // TODO add your handling code here:
+        if ("EMPLOYEE".equalsIgnoreCase(user.getRoleName())) {
+            JOptionPane.showMessageDialog(this, "Không có quyền truy cập");
+            return;
+        }
         main.showPanel("qLyMap");
     }//GEN-LAST:event_jButton5ActionPerformed
 
