@@ -80,7 +80,8 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                     ca.getShiftId(),
                     ca.getShiftName(),
                     dinhDangLichCa(ca),
-                    dateTime.format(ca.getOpenedAt()),
+                    ca.getOpenedAt() != null ? dateTime.format(ca.getOpenedAt())
+                    : "Chưa mở",
                     ca.getStatus(),
                     ca.getEmployeeNames(),});
             }
@@ -138,7 +139,7 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         }
         if (ca.getClosedAt() == null) {
             return "<html>"
-                    + dateTime.format(ca.getOpenedAt()) 
+                    + dateTime.format(ca.getOpenedAt())
                     + "<br>"
                     + "Đang làm"
                     + "</html>";

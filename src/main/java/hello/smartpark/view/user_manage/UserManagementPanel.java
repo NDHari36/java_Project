@@ -3,12 +3,16 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JPanel.java to edit this template
  */
 package hello.smartpark.view.user_manage;
+
 import hello.smartpark.dao.JDBCConnection;
+import hello.smartpark.model.User;
+import hello.smartpark.session.UserSession;
 import java.awt.GridLayout;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -17,11 +21,20 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
 import org.mindrot.jbcrypt.BCrypt;
+
 /**
  *
  * @author Ạdjfj
  */
 public class UserManagementPanel extends javax.swing.JPanel {
+
+    private final ImageIcon avtAdmin = new ImageIcon(
+            "D:/Code/NetBeans/Java_Project/SmartPark/src/main/java/hello/smartpark/Image/avtAdminUserManagement.png"
+    );
+
+    private final ImageIcon avtStaff = new ImageIcon(
+            "D:/Code/NetBeans/Java_Project/SmartPark/src/main/java/hello/smartpark/Image/avtStaffUserManagement.jpg"
+    );
 
     /**
      * Creates new form UserManagementPanel
@@ -32,27 +45,30 @@ public class UserManagementPanel extends javax.swing.JPanel {
             loadUsersData();
         }
 
-
         tblUers.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && tblUers.getSelectedRow() >= 0) {
                 int row = tblUers.getSelectedRow();
-                jLabel3.setText(tblUers.getValueAt(row, 0).toString()); 
-                jLabel4.setText(tblUers.getValueAt(row, 2).toString()); 
+                jLabel3.setText(tblUers.getValueAt(row, 0).toString());
+                jLabel4.setText(tblUers.getValueAt(row, 2).toString());
+                String role = tblUers.getValueAt(row, 2).toString();
+                if ("EMPLOYEE".equalsIgnoreCase(role) || "Nhân viên".equalsIgnoreCase(role)) {
+                    jLabelAvt.setIcon(avtStaff);
+                } else if ("ADMIN".equalsIgnoreCase(role)) {
+                    jLabelAvt.setIcon(avtAdmin);
+                }
             }
         });
 
     }
-    
+
     private void loadUsersData() {
         DefaultTableModel model = (DefaultTableModel) tblUers.getModel();
         model.setRowCount(0);
 
         String sql = "SELECT u.username, u.full_name, r.role_name, u.status "
-                   + "FROM users u JOIN roles r ON u.role_id = r.role_id";
+                + "FROM users u JOIN roles r ON u.role_id = r.role_id";
 
-        try (Connection conn = JDBCConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = JDBCConnection.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
                 String role = "ADMIN".equals(rs.getString("role_name")) ? "Admin" : "Nhân viên";
@@ -74,6 +90,7 @@ public class UserManagementPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(this, "Lỗi tải dữ liệu: " + e.getMessage());
         }
     }
+
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -87,7 +104,7 @@ public class UserManagementPanel extends javax.swing.JPanel {
         jScrollPane1 = new javax.swing.JScrollPane();
         tblUers = new javax.swing.JTable();
         pnlUserCard = new javax.swing.JPanel();
-        jLabel2 = new javax.swing.JLabel();
+        jLabelAvt = new javax.swing.JLabel();
         jLabel3 = new javax.swing.JLabel();
         jLabel4 = new javax.swing.JLabel();
         jPanel1 = new javax.swing.JPanel();
@@ -120,43 +137,40 @@ public class UserManagementPanel extends javax.swing.JPanel {
         pnlUserCard.setBackground(new java.awt.Color(255, 255, 255));
         pnlUserCard.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(220, 226, 234)));
 
-        jLabel2.setText("Picture");
-        jLabel2.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
-        jLabel2.setPreferredSize(new java.awt.Dimension(120, 120));
+        jLabelAvt.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
+        jLabelAvt.setPreferredSize(new java.awt.Dimension(120, 120));
 
         jLabel3.setFont(new java.awt.Font("Segoe UI", 0, 16)); // NOI18N
         jLabel3.setForeground(new java.awt.Color(30, 41, 59));
-        jLabel3.setText("User");
         jLabel3.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
 
         jLabel4.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel4.setForeground(new java.awt.Color(100, 116, 139));
-        jLabel4.setText("Role");
         jLabel4.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
 
         javax.swing.GroupLayout pnlUserCardLayout = new javax.swing.GroupLayout(pnlUserCard);
         pnlUserCard.setLayout(pnlUserCardLayout);
         pnlUserCardLayout.setHorizontalGroup(
             pnlUserCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(pnlUserCardLayout.createSequentialGroup()
-                .addGap(129, 129, 129)
-                .addGroup(pnlUserCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(pnlUserCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                        .addComponent(jLabel4)
-                        .addComponent(jLabel3)))
-                .addContainerGap(89, Short.MAX_VALUE))
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, pnlUserCardLayout.createSequentialGroup()
+                .addContainerGap(68, Short.MAX_VALUE)
+                .addGroup(pnlUserCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING, false)
+                    .addComponent(jLabel4, javax.swing.GroupLayout.DEFAULT_SIZE, 205, Short.MAX_VALUE)
+                    .addGroup(pnlUserCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                        .addComponent(jLabelAvt, javax.swing.GroupLayout.DEFAULT_SIZE, 205, Short.MAX_VALUE)
+                        .addComponent(jLabel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
+                .addGap(65, 65, 65))
         );
         pnlUserCardLayout.setVerticalGroup(
             pnlUserCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(pnlUserCardLayout.createSequentialGroup()
-                .addGap(101, 101, 101)
-                .addComponent(jLabel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(40, 40, 40)
+                .addGap(25, 25, 25)
+                .addComponent(jLabelAvt, javax.swing.GroupLayout.PREFERRED_SIZE, 184, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(31, 31, 31)
                 .addComponent(jLabel3, javax.swing.GroupLayout.PREFERRED_SIZE, 22, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(85, 85, 85)
-                .addComponent(jLabel4)
-                .addContainerGap(246, Short.MAX_VALUE))
+                .addGap(18, 18, 18)
+                .addComponent(jLabel4, javax.swing.GroupLayout.PREFERRED_SIZE, 20, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
 
         jPanel1.setBackground(new java.awt.Color(243, 246, 251));
@@ -223,7 +237,7 @@ public class UserManagementPanel extends javax.swing.JPanel {
                         .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 530, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(0, 0, Short.MAX_VALUE))
+                        .addGap(0, 16, Short.MAX_VALUE))
                     .addComponent(pnlUserCard, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)))
         );
     }// </editor-fold>//GEN-END:initComponents
@@ -244,18 +258,18 @@ public class UserManagementPanel extends javax.swing.JPanel {
 
     private void btnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditActionPerformed
         int row = tblUers.getSelectedRow();
-        
+
         if (row == -1) {
             JOptionPane.showMessageDialog(
-                this,
-                "Vui lòng chọn người dùng cần sửa!"
+                    this,
+                    "Vui lòng chọn người dùng cần sửa!"
             );
             return;
         }
-        
+
         String username = tblUers.getValueAt(row, 0).toString();
         ChangeUser change = new ChangeUser(username);
-        
+
         change.addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowClosed(java.awt.event.WindowEvent e) {
@@ -266,19 +280,15 @@ public class UserManagementPanel extends javax.swing.JPanel {
         change.setLocationRelativeTo(this);
         change.setVisible(true);
     }//GEN-LAST:event_btnEditActionPerformed
-    
-    
 
-   
-       
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAdd;
     private javax.swing.JButton btnEdit;
     private javax.swing.JLabel jLabel1;
-    private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
+    private javax.swing.JLabel jLabelAvt;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JPanel pnlUserCard;
