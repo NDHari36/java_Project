@@ -116,6 +116,7 @@ public class AddWorkShift extends javax.swing.JFrame {
 
         jTextFieldName.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         jTextFieldName.setText("Tên");
+        jTextFieldName.setFocusable(false);
         jTextFieldName.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 jTextFieldNameMouseClicked(evt);

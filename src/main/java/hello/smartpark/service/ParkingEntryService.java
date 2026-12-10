@@ -49,6 +49,14 @@ public class ParkingEntryService {
         return parkingEntryDAO.findVehicleByLicensePlate(normalizePlate(licensePlate));
     }
 
+    // Tìm thông tin vị trí hiện tại của xe đang gửi theo biển số.
+    public ParkedVehicleInfo findParkedVehicleByLicensePlate(String licensePlate)
+            throws SQLException {
+        return parkingEntryDAO.findParkedVehicleByLicensePlate(
+                normalizePlate(licensePlate)
+        );
+    }
+
     // Lấy các vị trí đỗ phù hợp với loại xe được chọn.
     public List<ParkingSlot> getParkingSlots(int vehicleTypeId)
             throws SQLException {

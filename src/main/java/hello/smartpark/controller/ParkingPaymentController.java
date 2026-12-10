@@ -29,6 +29,11 @@ public class ParkingPaymentController {
         return parkingPaymentService.findActiveTicket(ticketCode, userId);
     }
 
+    // Kiểm tra ca hiện tại của nhân viên trước khi cho phép thanh toán.
+    public boolean hasOpenShiftForUser(long userId) throws SQLException {
+        return parkingPaymentService.hasOpenShiftForUser(userId);
+    }
+
     // Chuyển yêu cầu thanh toán tiền mặt xuống tầng service.
     public ParkingPayment payCash(String ticketCode, long userId)
             throws SQLException {

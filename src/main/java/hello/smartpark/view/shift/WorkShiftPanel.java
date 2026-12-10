@@ -80,7 +80,7 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                     ca.getShiftId(),
                     ca.getShiftName(),
                     dinhDangLichCa(ca),
-                    dinhDangThoiGianLam(ca),
+                    dateTime.format(ca.getOpenedAt()),
                     ca.getStatus(),
                     ca.getEmployeeNames(),});
             }
@@ -137,11 +137,17 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             return "Chưa bắt đầu";
         }
         if (ca.getClosedAt() == null) {
-            return dateTime.format(ca.getOpenedAt()) + " - Đang làm";
+            return "<html>"
+                    + dateTime.format(ca.getOpenedAt()) 
+                    + "<br>"
+                    + "Đang làm"
+                    + "</html>";
         }
-        return dateTime.format(ca.getOpenedAt())
-                + " - "
-                + dateTime.format(ca.getClosedAt());
+        return "<html>"
+                + dateTime.format(ca.getOpenedAt())
+                + "<br>"
+                + dateTime.format(ca.getClosedAt())
+                + "</html>";
     }
 
     private String dinhDangThoiGian(LocalDateTime thoiGian, DateTimeFormatter dinhDang) {
@@ -334,18 +340,18 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                     .addComponent(jLabel6)
                     .addComponent(jLabelTime))
                 .addGap(18, 18, 18)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jLabel8)
-                    .addComponent(jLabelTgianLam))
-                .addGap(18, 18, 18)
+                    .addComponent(jLabelTgianLam, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel10)
                     .addComponent(jLabelStatus))
                 .addGap(18, 18, 18)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(jLabelNhanVien)
-                    .addComponent(jLabel12))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 43, Short.MAX_VALUE)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel12)
+                    .addComponent(jLabelNhanVien))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 31, Short.MAX_VALUE)
                 .addComponent(jButtonKTca)
                 .addGap(38, 38, 38))
         );
@@ -360,7 +366,7 @@ public class WorkShiftPanel extends javax.swing.JPanel {
                 {null, null, null, null, null, null}
             },
             new String [] {
-                "Mã Ca", "Tên Ca", "Lịch", "Thời Gian Làm", "Trạng Thái", "Nhân Viên"
+                "Mã Ca", "Tên Ca", "Lịch Làm Việc", "Thời Gian Làm", "Trạng Thái", "Nhân Viên"
             }
         ));
         jTableList.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -369,6 +375,9 @@ public class WorkShiftPanel extends javax.swing.JPanel {
             }
         });
         jScrollPane1.setViewportView(jTableList);
+        if (jTableList.getColumnModel().getColumnCount() > 0) {
+            jTableList.getColumnModel().getColumn(3).setPreferredWidth(150);
+        }
 
         jButtonCreate.setBackground(new java.awt.Color(51, 102, 255));
         jButtonCreate.setFont(new java.awt.Font("Segoe UI", 1, 16)); // NOI18N
@@ -492,11 +501,11 @@ public class WorkShiftPanel extends javax.swing.JPanel {
         // Kiểm tra dòng đang chọn
         User user = UserSession.getCurrentUser();
         WorkShift ca = getCaDangChon();
-        if (user == null) {            
+        if (user == null) {
             return;
         }
         if (ca == null) {
-            JOptionPane.showMessageDialog(this, "Vui lòng chọn ca cần kết thúc." );
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn ca cần kết thúc.");
             return;
         }
         int xacNhan = JOptionPane.showConfirmDialog(

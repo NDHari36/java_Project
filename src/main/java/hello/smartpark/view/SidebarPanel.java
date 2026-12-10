@@ -4,12 +4,17 @@
  */
 package hello.smartpark.view;
 
+import hello.smartpark.model.User;
+import hello.smartpark.session.UserSession;
+import javax.swing.JOptionPane;
+
 /**
  *
  * @author PC
  */
 public class SidebarPanel extends javax.swing.JPanel {
 
+    private final User user = UserSession.getCurrentUser();
     private MainFrame main;
 
     /**
@@ -18,6 +23,7 @@ public class SidebarPanel extends javax.swing.JPanel {
     public SidebarPanel(MainFrame main) {
         initComponents();
         this.main = main;
+
     }
 
     /**
@@ -290,21 +296,37 @@ public class SidebarPanel extends javax.swing.JPanel {
 
     private void jButton11ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton11ActionPerformed
         // TODO add your handling code here:
+        if ("EMPLOYEE".equalsIgnoreCase(user.getRoleName())) {
+            JOptionPane.showMessageDialog(this, "Không có quyền truy cập");
+            return;
+        }
         main.showPanel("userManagermentPanel");
     }//GEN-LAST:event_jButton11ActionPerformed
 
     private void jButton12ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton12ActionPerformed
         // TODO add your handling code here:
+        if ("EMPLOYEE".equalsIgnoreCase(user.getRoleName())) {
+            JOptionPane.showMessageDialog(this, "Không có quyền truy cập");
+            return;
+        }
         main.showPanel("statisticsPanel");
     }//GEN-LAST:event_jButton12ActionPerformed
 
     private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton13ActionPerformed
         // TODO add your handling code here:
+        if ("EMPLOYEE".equalsIgnoreCase(user.getRoleName())) {
+            JOptionPane.showMessageDialog(this, "Không có quyền truy cập");
+            return;
+        }
         main.showPanel("activityHistoryPanel");
     }//GEN-LAST:event_jButton13ActionPerformed
 
     private void jButton14ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jButton14ActionPerformed
         // TODO add your handling code here:
+        if ("EMPLOYEE".equalsIgnoreCase(user.getRoleName())) {
+            JOptionPane.showMessageDialog(this, "Không có quyền truy cập");
+            return;
+        }
         main.showPanel("settingsPanel");
     }//GEN-LAST:event_jButton14ActionPerformed
 

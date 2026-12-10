@@ -39,6 +39,12 @@ public class ParkingEntryController {
         return parkingEntryService.findVehicleByLicensePlate(licensePlate);
     }
 
+    // Lấy vị trí bãi hiện tại của xe đang gửi theo biển số.
+    public ParkedVehicleInfo findParkedVehicleByLicensePlate(String licensePlate)
+            throws SQLException {
+        return parkingEntryService.findParkedVehicleByLicensePlate(licensePlate);
+    }
+
     // Lấy vị trí đỗ phù hợp với loại xe được chọn.
     public List<ParkingSlot> getParkingSlots(int vehicleTypeId)
             throws SQLException {

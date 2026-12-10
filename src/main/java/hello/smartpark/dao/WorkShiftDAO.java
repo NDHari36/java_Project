@@ -298,8 +298,16 @@ public class WorkShiftDAO {
         JOIN users u
             ON u.user_id = sa.user_id
         WHERE ws.status = 'OPEN'
+          AND ws.start_at <= CURRENT_TIMESTAMP
+          AND CURRENT_TIMESTAMP < ws.end_at
           AND sa.user_id = ?
           AND u.status = 'ACTIVE'
+          AND EXISTS (
+              SELECT 1
+              FROM roles r
+              WHERE r.role_id = u.role_id
+                AND r.role_name = 'EMPLOYEE'
+          )
         ORDER BY ws.opened_at DESC
         LIMIT 1
         """;

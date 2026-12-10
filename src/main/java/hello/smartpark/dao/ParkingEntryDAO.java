@@ -112,6 +112,50 @@ public class ParkingEntryDAO {
         return null;
     }
 
+    // Tìm vị trí bãi và thời gian vào của xe đang gửi theo biển số.
+    public ParkedVehicleInfo findParkedVehicleByLicensePlate(String licensePlate)
+            throws SQLException {
+        String sql = """
+            SELECT v.license_plate, vt.type_name, t.entry_time,
+                   pl.lot_name, ps.slot_code
+            FROM parking_tickets t
+            JOIN vehicles v ON v.vehicle_id = t.vehicle_id
+            JOIN vehicle_types vt ON vt.vehicle_type_id = t.vehicle_type_id
+            JOIN parking_lots pl ON pl.parking_lot_id = t.parking_lot_id
+            JOIN parking_slots ps
+              ON ps.slot_id = t.slot_id
+             AND ps.parking_lot_id = t.parking_lot_id
+            WHERE UPPER(v.license_plate) = UPPER(?)
+              AND t.status = 'PARKING'
+            ORDER BY t.entry_time DESC
+            LIMIT 1
+            """;
+
+        try (Connection conn = JDBCConnection.getConnection()) {
+            if (conn == null) {
+                throw new SQLException("Không thể kết nối database.");
+            }
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, licensePlate);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) {
+                        return null;
+                    }
+                    Timestamp thoiGianVao = rs.getTimestamp("entry_time");
+                    return new ParkedVehicleInfo(
+                            rs.getString("license_plate"),
+                            rs.getString("type_name"),
+                            thoiGianVao == null
+                                    ? null
+                                    : thoiGianVao.toLocalDateTime(),
+                            rs.getString("lot_name"),
+                            rs.getString("slot_code")
+                    );
+                }
+            }
+        }
+    }
+
     // Lấy các vị trí ở bãi đang mở phù hợp với loại phương tiện và trạng thái.
     public List<ParkingSlot> getParkingSlots(int vehicleTypeId)
             throws SQLException {
@@ -249,6 +293,8 @@ public class ParkingEntryDAO {
         ON r.role_id = u.role_id
     WHERE ws.shift_id = ?
       AND ws.status = 'OPEN'
+      AND ws.start_at <= CURRENT_TIMESTAMP
+      AND CURRENT_TIMESTAMP < ws.end_at
       AND sa.user_id = ?
       AND u.status = 'ACTIVE'
       AND r.role_name = 'EMPLOYEE'

@@ -77,7 +77,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         nutViTri[9] = jButton10;
         nutViTri[10] = jButton11;
         nutViTri[11] = jButton12;
-        
+
         loadVehicleTypes();
         kiemTraCaDangMo();
     }
@@ -118,7 +118,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         }
         if (!danhSachLoaiXe.isEmpty()) {
             loadParkingSlots();
-        }    
+        }
     }
 
     private VehicleType getLoaiXeDangChon() {
@@ -128,7 +128,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         }
         return danhSachLoaiXe.get(i);
     }
-    
+
     private void kiemTraCaDangMo() {
         User user = UserSession.getCurrentUser();
         caDangMoId = null;
@@ -147,7 +147,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             if (caDangMoId == null) {
                 jLabelCaLamViec.setText("Bạn chưa có ca làm việc");
             } else {
-                jLabelCaLamViec.setText("Mã ca đang làm: " + caDangMoId);
+                jLabelCaLamViec.setText("Đang có ca làm");
             }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(
@@ -194,6 +194,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         jLabelBienSo.setText("");
         jLabelType.setText("");
         jLabelViTri.setText("");
+        jLabelViTri.setToolTipText(null);
         jLabelTime.setText("");
 
         // tìm thấy xe đã đăng ký
@@ -220,7 +221,29 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         if (jComboBoxType.getSelectedIndex() != -1) {
             loadParkingSlots();
         }
+        hienThiViTriXeDangGui(bienSo);
         capNhatNutXacNhan();
+    }
+
+    // Hiển thị vị trí và thời gian vào nếu xe đã có vé đang gửi.
+    private void hienThiViTriXeDangGui(String bienSo) throws SQLException {
+        ParkedVehicleInfo xeDangGui
+                = controller.findParkedVehicleByLicensePlate(bienSo);
+        if (xeDangGui == null) {
+            return;
+        }
+
+        jLabelBienSo.setText(xeDangGui.getLicensePlate());
+        jLabelType.setText(xeDangGui.getVehicleTypeName());
+        String viTri = xeDangGui.getParkingLotName()
+                + " - " + xeDangGui.getSlotCode();
+        jLabelViTri.setText(viTri);
+        jLabelViTri.setToolTipText(viTri);
+        jLabelTime.setText(xeDangGui.getEntryTime() == null
+                ? "---"
+                : xeDangGui.getEntryTime().format(
+                        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
+                ));
     }
 
     // Tải và hiển thị vị trí đỗ phù hợp với loại xe đang chọn.
@@ -352,6 +375,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         capNhatMauNutViTri();
         capNhatNutXacNhan();
     }
+
     private void anTatCaNutViTri() {
         for (int i = 0; i < 12; i++) {
             nutViTri[i].setVisible(false);
@@ -359,6 +383,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             slotTrenNut[i] = null;
         }
     }
+
     private void chonViTri(int i) {
         if (i < 0 || i >= slotTrenNut.length) {
             return;
@@ -443,6 +468,7 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             );
         }
     }
+
     private void capNhatMauNutViTri() {
         for (int i = 0; i < nutViTri.length; i++) {
             ParkingSlot slot = slotTrenNut[i];
@@ -496,6 +522,28 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             );
             return;
         }
+
+        try {
+            caDangMoId = workShiftController.getOpenShiftAssignedToUser(
+                    user.getUserId()
+            );
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Không thể kiểm tra ca làm việc: " + e.getMessage()
+            );
+            return;
+        }
+        if (caDangMoId == null) {
+            capNhatNutXacNhan();
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Chỉ được xác nhận xe vào trong ca OPEN và đúng khung giờ làm việc."
+            );
+            return;
+        }
+        capNhatNutXacNhan();
+
         String bienSo = jTextFieldBienSo.getText();
         //Kiểm tra loại phương tiện
         VehicleType type = getLoaiXeDangChon();
@@ -641,15 +689,10 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         jPanel2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(210, 225, 245), 3));
 
         jTextFieldTimkiem.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
-        jTextFieldTimkiem.setText("Tìm kiếm");
+        jTextFieldTimkiem.setText("Biển số xe");
         jTextFieldTimkiem.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseClicked(java.awt.event.MouseEvent evt) {
                 jTextFieldTimkiemMouseClicked(evt);
-            }
-        });
-        jTextFieldTimkiem.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jTextFieldTimkiemActionPerformed(evt);
             }
         });
 
@@ -1290,11 +1333,6 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         // TODO add your handling code here:
         jTextFieldBienSo.setText("");
     }//GEN-LAST:event_jTextFieldBienSoActionPerformed
-
-    private void jTextFieldTimkiemActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jTextFieldTimkiemActionPerformed
-        // TODO add your handling code here:
-        jTextFieldTimkiem.setText("");
-    }//GEN-LAST:event_jTextFieldTimkiemActionPerformed
 
     private void jTextFieldTimkiemMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jTextFieldTimkiemMouseClicked
         // TODO add your handling code here:

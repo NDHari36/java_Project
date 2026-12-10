@@ -55,6 +55,14 @@ public class ParkingPaymentService {
         return null;
     }
 
+    // Kiểm tra tài khoản có ca đang mở đúng theo khung giờ hiện tại.
+    public boolean hasOpenShiftForUser(long userId) throws SQLException {
+        if (userId <= 0) {
+            throw new IllegalArgumentException("Tài khoản đăng nhập không hợp lệ.");
+        }
+        return parkingPaymentDAO.hasOpenShiftForUser(userId);
+    }
+
     // Tính phí và ghi nhận thanh toán tiền mặt cho vé đang gửi.
     public ParkingPayment payCash(String ticketCode, long userId)
             throws SQLException {

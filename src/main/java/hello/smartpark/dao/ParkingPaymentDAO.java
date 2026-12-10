@@ -67,6 +67,13 @@ public class ParkingPaymentDAO {
         }
     }
 
+    // Kiểm tra nhân viên có ca OPEN đúng trong khung giờ hiện tại hay không.
+    public boolean hasOpenShiftForUser(long userId) throws SQLException {
+        try (Connection connection = openConnection()) {
+            return findOpenShiftIdForUser(connection, userId) != null;
+        }
+    }
+
     // Chuẩn hóa mã vé để tìm kiếm không phân biệt chữ hoa, chữ thường.
     private String normalizeTicketCode(String ticketCode) {
         return ticketCode.trim().toUpperCase(java.util.Locale.ROOT);
@@ -113,7 +120,12 @@ public class ParkingPaymentDAO {
         try (Connection connection = openConnection()) {
             connection.setAutoCommit(false);
             try {
-                long shiftId = getOpenShiftIdForUser(connection, userId);
+                Long shiftId = findOpenShiftIdForUser(connection, userId);
+                if (shiftId == null) {
+                    throw new SQLException(
+                            "Chỉ nhân viên được phân công vào ca OPEN trong đúng thời gian mới được thanh toán."
+                    );
+                }
                 if (!lockActiveTicket(connection, payment.getTicketId())) {
                     throw new SQLException("Vé không tồn tại hoặc xe đã được thanh toán.");
                 }
@@ -140,8 +152,8 @@ public class ParkingPaymentDAO {
         return connection;
     }
 
-    // Lấy ca OPEN được phân công cho nhân viên đang thực hiện thanh toán.
-    private long getOpenShiftIdForUser(Connection connection, long userId)
+    // Tìm ca OPEN được phân công và đang trong khung giờ hiện tại.
+    private Long findOpenShiftIdForUser(Connection connection, long userId)
             throws SQLException {
         String sql = """
             SELECT ws.shift_id
@@ -152,6 +164,8 @@ public class ParkingPaymentDAO {
               ON sa.shift_id = ws.shift_id
              AND sa.user_id = u.user_id
             WHERE ws.status = 'OPEN'
+              AND ws.start_at <= CURRENT_TIMESTAMP
+              AND CURRENT_TIMESTAMP < ws.end_at
               AND u.status = 'ACTIVE'
               AND r.role_name = 'EMPLOYEE'
               AND sa.user_id IS NOT NULL
@@ -168,9 +182,7 @@ public class ParkingPaymentDAO {
                 }
             }
         }
-        throw new SQLException(
-                "Chỉ nhân viên trong ca đang mở được phân công mới được thanh toán."
-        );
+        return null;
     }
 
     // Khóa vé đang gửi để tránh hai giao dịch cùng xử lý một vé.

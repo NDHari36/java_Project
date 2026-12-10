@@ -112,9 +112,23 @@ public class PayingPanel extends javax.swing.JPanel {
         User user = UserSession.getCurrentUser();
         boolean laNhanVien = user != null
                 && "EMPLOYEE".equalsIgnoreCase(user.getRoleName());
-        jCheckBox1.setEnabled(laNhanVien);
+        boolean coCaDangMoDungGio = false;
+        if (laNhanVien) {
+            try {
+                coCaDangMoDungGio = controller.hasOpenShiftForUser(
+                        user.getUserId()
+                );
+            } catch (SQLException e) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Không thể kiểm tra ca làm việc: " + e.getMessage()
+                );
+            }
+        }
+        jCheckBox1.setEnabled(laNhanVien && coCaDangMoDungGio);
         jButtonThanhToan.setEnabled(
                 laNhanVien
+                && coCaDangMoDungGio
                 && currentPayment != null
                 && jCheckBox1.isSelected()
         );
@@ -131,6 +145,25 @@ public class PayingPanel extends javax.swing.JPanel {
             JOptionPane.showMessageDialog(
                     this,
                     "Quản trị viên chỉ được tra cứu và xem thông tin vé."
+            );
+            return;
+        }
+        try {
+            if (!controller.hasOpenShiftForUser(user.getUserId())) {
+                jCheckBox1.setEnabled(false);
+                jButtonThanhToan.setEnabled(false);
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Chỉ được thanh toán trong ca OPEN và đúng khung giờ làm việc."
+                );
+                return;
+            }
+        } catch (SQLException e) {
+            jCheckBox1.setEnabled(false);
+            jButtonThanhToan.setEnabled(false);
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Không thể kiểm tra ca làm việc: " + e.getMessage()
             );
             return;
         }
