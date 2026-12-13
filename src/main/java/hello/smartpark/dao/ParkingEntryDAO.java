@@ -282,25 +282,17 @@ public class ParkingEntryDAO {
             );
         }
 
-        String cauTruyVanKiemTraCa = """
-    SELECT ws.shift_id
-    FROM work_shifts ws
-    JOIN shift_assignments sa
-        ON sa.shift_id = ws.shift_id
-    JOIN users u
-        ON u.user_id = sa.user_id
-    JOIN roles r
-        ON r.role_id = u.role_id
-    WHERE ws.shift_id = ?
-      AND ws.status = 'OPEN'
-      AND ws.start_at <= CURRENT_TIMESTAMP
-      AND CURRENT_TIMESTAMP < ws.end_at
-      AND sa.user_id = ?
-      AND u.status = 'ACTIVE'
-      AND r.role_name = 'EMPLOYEE'
-    FOR UPDATE
-    """;
-
+        String cauTruyVanKiemTraCa = 
+                """
+                SELECT ws.shift_id FROM work_shifts ws
+                JOIN shift_assignments sa ON sa.shift_id = ws.shift_id
+                JOIN users u ON u.user_id = sa.user_id
+                JOIN roles r ON r.role_id = u.role_id
+                WHERE ws.shift_id = ? AND ws.status = 'OPEN'
+                AND ws.start_at <= CURRENT_TIMESTAMP
+                AND CURRENT_TIMESTAMP < ws.end_at AND sa.user_id = ?
+                AND u.status = 'ACTIVE'AND r.role_name = 'EMPLOYEE'FOR UPDATE
+                """;
         String cauTruyVanKiemTraViTri = """
             SELECT ps.parking_lot_id,
                    ps.allowed_vehicle_type_id
@@ -442,7 +434,6 @@ public class ParkingEntryDAO {
 
                 // Nếu là xe mới thì thêm vào bảng vehicles
                 if (!xeDaTonTai) {
-
                     try (PreparedStatement ps = conn.prepareStatement(
                             sqlThemXe, Statement.RETURN_GENERATED_KEYS)) {
 
@@ -518,9 +509,9 @@ public class ParkingEntryDAO {
                 }
 
                 // Tạo mã vé
-                String ticketCode = "SP"
+                String ticketCode = "SP-"
                         + LocalDateTime.now().format(
-                                DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
+                                DateTimeFormatter.ofPattern("ddMMyyyyHHmmss")
                         )
                         + "-"
                         + UUID.randomUUID().toString()
@@ -528,10 +519,8 @@ public class ParkingEntryDAO {
 
                 // Tạo vé xe
                 long ticketId;
-
                 try (PreparedStatement ps = conn.prepareStatement(
                         sqlTaoVe, Statement.RETURN_GENERATED_KEYS)) {
-
                     ps.setString(1, ticketCode);
                     ps.setLong(2, vehicleId);
                     ps.setInt(3, vehicleTypeId);
@@ -542,11 +531,8 @@ public class ParkingEntryDAO {
                     ps.setInt(8, minBillableHours);
                     ps.setLong(9, shiftId);
                     ps.setLong(10, userId);
-
                     ps.executeUpdate();
-
                     try (ResultSet rs = ps.getGeneratedKeys()) {
-
                         if (rs.next()) {
                             ticketId = rs.getLong(1);
                         } else {
@@ -558,9 +544,7 @@ public class ParkingEntryDAO {
                 }
 
                 conn.commit();
-
                 ParkingTicket ticket = new ParkingTicket();
-
                 ticket.setTicketId(ticketId);
                 ticket.setTicketCode(ticketCode);
                 ticket.setVehicleId(vehicleId);
