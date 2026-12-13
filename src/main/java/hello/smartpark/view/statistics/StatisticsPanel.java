@@ -4,32 +4,36 @@
  */
 package hello.smartpark.view.statistics;
 
-import hello.smartpark.dao.JDBCConnection;
+import hello.smartpark.dao.StatisticsDAO;
+import hello.smartpark.dao.StatisticsDAO.ChartPeriod;
+import hello.smartpark.dao.StatisticsDAO.RevenuePoint;
 import java.awt.BorderLayout;
 import java.awt.Color;
-
-import java.math.BigDecimal;
-
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-
-import java.text.DecimalFormat;
 import java.text.NumberFormat;
-
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.awt.Graphics2D;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Rectangle2D;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
-
 import javax.swing.ButtonGroup;
 import javax.swing.JOptionPane;
 
 import org.jfree.chart.ChartFactory;
 import org.jfree.chart.ChartPanel;
 import org.jfree.chart.JFreeChart;
+import org.jfree.chart.axis.CategoryAxis;
 import org.jfree.chart.axis.CategoryLabelPositions;
+import org.jfree.chart.text.TextBlock;
+import org.jfree.chart.ui.RectangleEdge;
+import org.jfree.chart.title.TextTitle;
 import org.jfree.chart.axis.NumberAxis;
 import org.jfree.chart.plot.CategoryPlot;
 import org.jfree.chart.plot.PlotOrientation;
@@ -40,12 +44,7 @@ import org.jfree.data.category.DefaultCategoryDataset;
  * @author Ạdjfj
  */
 public class StatisticsPanel extends javax.swing.JPanel {
-    private enum ChartPeriod {
-        DAY,
-        WEEK,
-        MONTH
-    }
-
+    private final StatisticsDAO statisticsDAO = new StatisticsDAO();
     private ChartPeriod currentPeriod = ChartPeriod.DAY;
     /**
      * Creates new form StatisticsPanel
@@ -83,314 +82,67 @@ public class StatisticsPanel extends javax.swing.JPanel {
         }
     }
     
-    private Timestamp getStartOfDay(Date date) {
-
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(date);
-
-        calendar.set(Calendar.HOUR_OF_DAY, 0);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-
-        return new Timestamp(calendar.getTimeInMillis());
-    }
-
-
-    // Lấy thời điểm 00:00:00 của ngày tiếp theo
-    private Timestamp getEndExclusive(Date date) {
-
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(date);
-
-        calendar.set(Calendar.HOUR_OF_DAY, 0);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-
-        calendar.add(Calendar.DAY_OF_MONTH, 1);
-
-        return new Timestamp(calendar.getTimeInMillis());
-    }
     
     private void loadStatistics() {
-
         Date fromDate = dateFrom.getDate();
         Date toDate = dateTo.getDate();
-
-        // Kiểm tra ngày
         if (fromDate == null || toDate == null) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc!"
-            );
+            JOptionPane.showMessageDialog(this,
+                    "Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc!");
             return;
         }
 
-        Timestamp start = getStartOfDay(fromDate);
-        Timestamp endExclusive = getEndExclusive(toDate);
-
-        if (start.after(getStartOfDay(toDate))) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Ngày bắt đầu không được lớn hơn ngày kết thúc!"
-            );
+        ZoneId zone = ZoneId.systemDefault();
+        LocalDate from = fromDate.toInstant().atZone(zone).toLocalDate();
+        LocalDate to = toDate.toInstant().atZone(zone).toLocalDate();
+        if (from.isAfter(to)) {
+            JOptionPane.showMessageDialog(this,
+                    "Ngày bắt đầu không được lớn hơn ngày kết thúc!");
             return;
         }
 
-        try (Connection conn = JDBCConnection.getConnection()) {
+        try {
+            StatisticsDAO.Statistics data =
+                    statisticsDAO.getStatistics(from, to, currentPeriod);
 
-            if (conn == null) {
-                JOptionPane.showMessageDialog(
-                    this,
-                    "Không thể kết nối database!"
-                );
-                return;
-            }
-
-            // 1. Tổng lượt xe vào
-            long entryCount = countEntries(conn, start, endExclusive);
-
-            // 2. Tổng lượt xe ra
-            long exitCount = countExits(conn, start, endExclusive);
-
-            // 3. Tổng doanh thu
-            BigDecimal revenue = calculateRevenue(
-                conn, start, endExclusive
-            );
-
-            // Hiển thị lên các thẻ
-            NumberFormat numberFormat =
-                NumberFormat.getNumberInstance(new Locale("vi", "VN"));
-
-            lblEntryValue.setText(
-                numberFormat.format(entryCount)
-            );
-
-            lblExitValue.setText(
-                numberFormat.format(exitCount)
-            );
-
-            lblRevenueValue.setText(
-                numberFormat.format(revenue) + " đ"
-            );
-
-            // Cập nhật biểu đồ
-            updateRevenueChart(conn, start, endExclusive);
-
-        } catch (SQLException e) {
-
-            JOptionPane.showMessageDialog(
-                this,
-                "Lỗi thống kê: " + e.getMessage()
-            );
-
-            e.printStackTrace();
+            NumberFormat format = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
+            lblEntryValue.setText(format.format(data.entries()));
+            lblExitValue.setText(format.format(data.exits()));
+            lblRevenueValue.setText(format.format(data.revenue()) + " đ");
+            updateRevenueChart(data.points(), from, to);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi thống kê: " + ex.getMessage());
         }
     }
     
-    private long countEntries(
-            Connection conn,
-            Timestamp start,
-            Timestamp end) throws SQLException {
-
-        String sql = """
-            SELECT COUNT(*)
-            FROM parking_tickets
-            WHERE entry_time >= ?
-              AND entry_time < ?
-              AND status <> 'CANCELLED'
-            """;
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setTimestamp(1, start);
-            ps.setTimestamp(2, end);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    return rs.getLong(1);
+    private void updateRevenueChart(List<RevenuePoint> points,LocalDate from,LocalDate to) {
+        DefaultCategoryDataset dataset = new DefaultCategoryDataset();
+        boolean showYear = from.getYear() != to.getYear();
+        DateTimeFormatter dayFormat = DateTimeFormatter.ofPattern(showYear ? "dd/MM/yyyy" : "dd/MM");
+        DateTimeFormatter monthFormat = DateTimeFormatter.ofPattern("MM/yyyy");
+        DateTimeFormatter fullDate = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        boolean allZero = true;
+        for (RevenuePoint point : points) {
+            LocalDate date = point.firstDate();
+            String label = switch (currentPeriod) {
+                case DAY -> date.format(dayFormat);
+                case WEEK -> {
+                    LocalDate first = date.isBefore(from) ? from : date;
+                    LocalDate last = date.plusDays(6).isAfter(to) ? to : date.plusDays(6);
+                    yield first.equals(last) ? first.format(dayFormat)
+                            : first.format(dayFormat) + "–" + last.format(dayFormat);
                 }
-            }
+                case MONTH -> date.format(monthFormat);
+            };
+            dataset.addValue(point.amount(), "Doanh thu", label);
+            if (point.amount().signum() != 0) allZero = false;
         }
-
-        return 0;
-    }
-    
-    private long countExits(
-            Connection conn,
-            Timestamp start,
-            Timestamp end) throws SQLException {
-
-        String sql = """
-            SELECT COUNT(*)
-            FROM parking_tickets
-            WHERE exit_time >= ?
-              AND exit_time < ?
-              AND status = 'PAID'
-            """;
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setTimestamp(1, start);
-            ps.setTimestamp(2, end);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    return rs.getLong(1);
-                }
-            }
-        }
-
-        return 0;
-    }
-    
-    private BigDecimal calculateRevenue(
-            Connection conn,
-            Timestamp start,
-            Timestamp end) throws SQLException {
-
-        String sql = """
-            SELECT COALESCE(SUM(amount), 0)
-            FROM payments
-            WHERE paid_at >= ?
-              AND paid_at < ?
-            """;
-
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setTimestamp(1, start);
-            ps.setTimestamp(2, end);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    return rs.getBigDecimal(1);
-                }
-            }
-        }
-
-        return BigDecimal.ZERO;
-    }
-    
-    
-    private void updateRevenueChart(
-        Connection conn,
-        Timestamp start,
-        Timestamp end) throws SQLException {
-
-        DefaultCategoryDataset dataset =
-                new DefaultCategoryDataset();
-
-        String labelExpression;
-        String groupExpression;
-        String orderExpression;
-
-        // Xác định cách nhóm dữ liệu
-        switch (currentPeriod) {
-
-            case DAY:
-                labelExpression =
-                        "DATE_FORMAT(paid_at, '%d/%m')";
-
-                groupExpression =
-                        "DATE(paid_at)";
-
-                orderExpression =
-                        "DATE(paid_at)";
-                break;
-
-            case WEEK:
-                labelExpression =
-                        "CONCAT('Tuần ', WEEK(paid_at, 1), '/', "
-                        + "FLOOR(YEARWEEK(paid_at, 1) / 100))";
-
-                groupExpression =
-                        "YEARWEEK(paid_at, 1)";
-
-                orderExpression =
-                        "YEARWEEK(paid_at, 1)";
-                break;
-
-            case MONTH:
-                labelExpression =
-                        "DATE_FORMAT(paid_at, '%m/%Y')";
-
-                groupExpression =
-                        "YEAR(paid_at), MONTH(paid_at)";
-
-                orderExpression =
-                        "YEAR(paid_at), MONTH(paid_at)";
-                break;
-
-            default:
-                throw new IllegalStateException(
-                        "Chế độ biểu đồ không hợp lệ."
-                );
-        }
-
-        // Tạo câu truy vấn SQL
-        String sql = String.format("""
-            SELECT
-                %s AS period_label,
-                SUM(amount) AS total_revenue
-            FROM payments
-            WHERE paid_at >= ?
-              AND paid_at < ?
-            GROUP BY %s
-            ORDER BY %s
-            """,
-            labelExpression,
-            groupExpression,
-            orderExpression
-        );
-
-        // Lấy dữ liệu doanh thu
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setTimestamp(1, start);
-            ps.setTimestamp(2, end);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                while (rs.next()) {
-
-                    String periodLabel =
-                            rs.getString("period_label");
-
-                    BigDecimal revenue =
-                            rs.getBigDecimal("total_revenue");
-
-                    dataset.addValue(
-                            revenue,
-                            "Doanh thu",
-                            periodLabel
-                    );
-                }
-            }
-        }
-
-        // Tiêu đề theo chế độ thống kê
-        String chartTitle;
-
-        switch (currentPeriod) {
-            case DAY:
-                chartTitle = "Doanh thu theo ngày";
-                break;
-
-            case WEEK:
-                chartTitle = "Doanh thu theo tuần";
-                break;
-
-            case MONTH:
-                chartTitle = "Doanh thu theo tháng";
-                break;
-
-            default:
-                chartTitle = "Biểu đồ doanh thu";
-        }
+        
+        String chartTitle = switch (currentPeriod) {
+            case DAY -> "Doanh thu theo ngày";
+            case WEEK -> "Doanh thu theo tuần";
+            case MONTH -> "Doanh thu theo tháng";
+        };
 
         // TẠO BIỂU ĐỒ CỘT
         JFreeChart chart = ChartFactory.createBarChart(
@@ -403,7 +155,10 @@ public class StatisticsPanel extends javax.swing.JPanel {
                 true,
                 false
         );
-
+        
+        String range = from.format(fullDate) + " – " + to.format(fullDate);
+        if (allZero) range += "   •   Doanh thu 0 đ";
+        chart.addSubtitle(new TextTitle(range, new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 13)));
         chart.setBackgroundPaint(Color.WHITE);
         chart.setAntiAlias(true);
 
@@ -420,37 +175,12 @@ public class StatisticsPanel extends javax.swing.JPanel {
                 new Color(220, 227, 237)
         );
 
-        // CẤU HÌNH TRỤC HOÀNH
-        org.jfree.chart.axis.CategoryAxis domainAxis =
-                plot.getDomainAxis();
-
-        domainAxis.setVisible(true);
-        domainAxis.setTickLabelsVisible(true);
-        domainAxis.setTickMarksVisible(true);
-
-        domainAxis.setTickLabelFont(
-                new java.awt.Font(
-                        "Segoe UI",
-                        java.awt.Font.PLAIN,
-                        11
-                )
-        );
-
+        // Giữ đủ cột. Khi trục hẹp, chỉ hiện một số nhãn, luôn giữ hai đầu.
+        CategoryAxis domainAxis = createTimeAxis(dataset);
+        plot.setDomainAxis(domainAxis);
+        domainAxis.setTickLabelFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 11));
         domainAxis.setTickLabelPaint(Color.DARK_GRAY);
-
-        // Nếu có nhiều mốc thời gian thì xoay nhãn 45 độ
-        if (dataset.getColumnCount() > 8) {
-
-            domainAxis.setCategoryLabelPositions(
-                    CategoryLabelPositions.UP_45
-            );
-
-        } else {
-
-            domainAxis.setCategoryLabelPositions(
-                    CategoryLabelPositions.STANDARD
-            );
-        }
+        domainAxis.setCategoryMargin(0.15);
 
         // CẤU HÌNH TRỤC TUNG
         NumberAxis rangeAxis =
@@ -459,9 +189,9 @@ public class StatisticsPanel extends javax.swing.JPanel {
         rangeAxis.setVisible(true);
         rangeAxis.setAutoRangeIncludesZero(true);
 
-        rangeAxis.setNumberFormatOverride(
-                new DecimalFormat("#,##0")
-        );
+        NumberFormat money = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
+        rangeAxis.setNumberFormatOverride(money);
+        if (allZero) rangeAxis.setRange(0, 1000);
 
         // CẤU HÌNH CỘT
         BarRenderer renderer =
@@ -477,9 +207,23 @@ public class StatisticsPanel extends javax.swing.JPanel {
 
         // Khoảng cách giữa các nhóm cột
         renderer.setItemMargin(0.15);
-
         // Hiển thị vùng biểu đồ trong JPanel
-        ChartPanel chartPanel = new ChartPanel(chart);
+        renderer.setMaximumBarWidth(0.16);
+        // Đọc được cả giá trị 0 khi rê chuột trong vùng vẽ.
+        ChartPanel chartPanel = new ChartPanel(chart) {
+            @Override
+            public String getToolTipText(MouseEvent event) {
+                Rectangle2D area = getScreenDataArea();
+                int count = dataset.getColumnCount();
+                if (!area.contains(event.getPoint()) || count == 0) return null;
+                double left = domainAxis.getCategoryStart(0, count, area, RectangleEdge.BOTTOM);
+                double right = domainAxis.getCategoryEnd(count - 1, count, area, RectangleEdge.BOTTOM);
+                if (event.getX() < left || event.getX() >= right) return null;
+                int index = (int) ((event.getX() - left) * count / (right - left));
+                return dataset.getColumnKey(index) + "  •  "
+                        + money.format(dataset.getValue(0, index)) + " đ";
+            }
+        };
 
         chartPanel.setMouseWheelEnabled(true);
 
@@ -502,6 +246,36 @@ public class StatisticsPanel extends javax.swing.JPanel {
         // Cập nhật giao diện
         pnlRevenueChart.revalidate();
         pnlRevenueChart.repaint();
+    
+    }
+    
+    private CategoryAxis createTimeAxis(DefaultCategoryDataset dataset) {
+        int count = dataset.getColumnCount();
+        Map<Comparable<?>, Integer> positions = new HashMap<>();
+        int maxLength = 0;
+        for (int i = 0; i < count; i++) {
+            String key = dataset.getColumnKey(i).toString();
+            positions.put(key, i);
+            maxLength = Math.max(maxLength, key.length());
+        }
+        int labelWidth = maxLength * 7 + 12;
+        boolean rotate = currentPeriod == ChartPeriod.WEEK && count > 8;
+        CategoryAxis axis = new CategoryAxis("Thời gian") {
+            @Override
+            protected TextBlock createLabel(Comparable key, float width,
+                                            RectangleEdge edge, Graphics2D g) {
+                int index = positions.get(key);
+                int step = Math.max(1, (int) Math.ceil(labelWidth / Math.max(1f, width)));
+                if (rotate) step = Math.max(1, (count + 25) / 26);
+                if (index != 0 && index != count - 1
+                        && (index % step != 0 || count - 1 - index < step)) {
+                    return new TextBlock();
+                }
+                return super.createLabel(key, Math.max(labelWidth, width), edge, g);
+            }
+        };
+        if (rotate) axis.setCategoryLabelPositions(CategoryLabelPositions.UP_90);
+        return axis;
     }
 
 

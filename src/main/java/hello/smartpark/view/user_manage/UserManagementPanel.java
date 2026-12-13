@@ -4,90 +4,70 @@
  */
 package hello.smartpark.view.user_manage;
 
-import hello.smartpark.dao.JDBCConnection;
+import hello.smartpark.dao.UserDAO;
 import hello.smartpark.model.User;
-import hello.smartpark.session.UserSession;
-import java.awt.GridLayout;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import javax.swing.ImageIcon;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JPasswordField;
-import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
-import org.mindrot.jbcrypt.BCrypt;
 
 /**
  *
  * @author Ạdjfj
  */
 public class UserManagementPanel extends javax.swing.JPanel {
+    private final UserDAO userDAO = new UserDAO();
 
-    private final ImageIcon avtAdmin = new ImageIcon(
-            "D:/Code/NetBeans/Java_Project/SmartPark/src/main/java/hello/smartpark/Image/avtAdminUserManagement.png"
-    );
+    private final ImageIcon avtAdmin = loadAvatar("avtAdminUserManagement.png");
+    private final ImageIcon avtStaff = loadAvatar("avtStaffUserManagement.jpg");
 
-    private final ImageIcon avtStaff = new ImageIcon(
-            "D:/Code/NetBeans/Java_Project/SmartPark/src/main/java/hello/smartpark/Image/avtStaffUserManagement.jpg"
-    );
+    private ImageIcon loadAvatar(String fileName) {
+        java.net.URL url = getClass().getResource("/hello/smartpark/Image/" + fileName);
+        return url == null ? null : new ImageIcon(url);
+    }
 
     /**
      * Creates new form UserManagementPanel
      */
     public UserManagementPanel() {
         initComponents();
-        if (!java.beans.Beans.isDesignTime()) {
-            loadUsersData();
-        }
-
+        // Chỉ thay đổi thông tin qua nút Sửa.
+        tblUers.setDefaultEditor(Object.class, null);
         tblUers.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting() && tblUers.getSelectedRow() >= 0) {
-                int row = tblUers.getSelectedRow();
-                jLabel3.setText(tblUers.getValueAt(row, 0).toString());
-                jLabel4.setText(tblUers.getValueAt(row, 2).toString());
-                String role = tblUers.getValueAt(row, 2).toString();
-                if ("EMPLOYEE".equalsIgnoreCase(role) || "Nhân viên".equalsIgnoreCase(role)) {
-                    jLabelAvt.setIcon(avtStaff);
-                } else if ("ADMIN".equalsIgnoreCase(role)) {
-                    jLabelAvt.setIcon(avtAdmin);
-                }
+            if (e.getValueIsAdjusting()) return;
+            int row = tblUers.getSelectedRow();
+            if (row < 0) {
+                jLabel3.setText("");
+                jLabel4.setText("");
+                jLabelAvt.setIcon(null);
+                return;
             }
+            String role = tblUers.getValueAt(row, 2).toString();
+            jLabel3.setText(tblUers.getValueAt(row, 0).toString());
+            jLabel4.setText(role);
+            jLabelAvt.setIcon("Admin".equals(role) ? avtAdmin : avtStaff);
         });
+        if (!java.beans.Beans.isDesignTime()) loadUsersData();
 
     }
 
     private void loadUsersData() {
         DefaultTableModel model = (DefaultTableModel) tblUers.getModel();
-        model.setRowCount(0);
-
-        String sql = "SELECT u.username, u.full_name, r.role_name, u.status "
-                + "FROM users u JOIN roles r ON u.role_id = r.role_id";
-
-        try (Connection conn = JDBCConnection.getConnection(); PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-
-            while (rs.next()) {
-                String role = "ADMIN".equals(rs.getString("role_name")) ? "Admin" : "Nhân viên";
-                String status = "ACTIVE".equals(rs.getString("status")) ? "Hoạt động" : "Đã khóa";
-
+        try {
+            java.util.List<User> users = userDAO.getAllUsers();
+            model.setRowCount(0);
+            for (User user : users) {
+                String role = "ADMIN".equals(user.getRoleName()) ? "Admin" : "Nhân viên";
+                String status = "ACTIVE".equals(user.getStatus()) ? "Hoạt động" : "Đã khóa";
                 model.addRow(new Object[]{
-                    rs.getString("username"),
-                    rs.getString("full_name"),
-                    role,
-                    status
+                    user.getUsername(), user.getFullName(), role, status
                 });
             }
-
-            // Mặc định chọn dòng đầu tiên để hiển thị lên card bên phải
             if (tblUers.getRowCount() > 0) {
                 tblUers.setRowSelectionInterval(0, 0);
             }
-        } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Lỗi tải dữ liệu: " + e.getMessage());
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi tải dữ liệu: " + ex.getMessage());
         }
     }
 

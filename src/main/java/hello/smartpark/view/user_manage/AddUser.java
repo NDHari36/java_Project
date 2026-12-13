@@ -3,18 +3,16 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package hello.smartpark.view.user_manage;
-import hello.smartpark.dao.JDBCConnection;
-import java.awt.*;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
+import hello.smartpark.dao.UserDAO;
 import java.sql.SQLException;
-import javax.swing.*;
+import javax.swing.JOptionPane;
 import org.mindrot.jbcrypt.BCrypt;
 /**
  *
  * @author Ạdjfj
  */
 public class AddUser extends javax.swing.JFrame {
+    private final UserDAO userDAO = new UserDAO();
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(AddUser.class.getName());
 
@@ -139,83 +137,30 @@ public class AddUser extends javax.swing.JFrame {
         String fullName = txtFullName.getText().trim();
         String phone = txtPhone.getText().trim();
 
-        String role = cboRole.getSelectedItem().toString();
-        
         if (username.isEmpty() || password.isEmpty() || fullName.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Vui lòng nhập đầy đủ tên đăng nhập, mật khẩu và họ tên!"
-            );
+            JOptionPane.showMessageDialog(this,
+                    "Vui lòng nhập đầy đủ tên đăng nhập, mật khẩu và họ tên!");
             return;
         }
-        
-        int roleId;
-
-        if (role.equals("Admin")) {
-            roleId = 1;
-        } else {
-            roleId = 2;
+        if (username.length() > 50 || fullName.length() > 100 || phone.length() > 20) {
+            JOptionPane.showMessageDialog(this,
+                    "Tên đăng nhập tối đa 50 ký tự, họ tên 100 ký tự, số điện thoại 20 ký tự.");
+            return;
         }
-        
-        String passwordHash = BCrypt.hashpw(
-            password,
-            BCrypt.gensalt(12)
-        );
-        
-        String sql = "INSERT INTO users "
-            + "(username, password_hash, full_name, phone, role_id, status) "
-            + "VALUES (?, ?, ?, ?, ?, 'ACTIVE')";
-        ///
-        try (Connection conn = JDBCConnection.getConnection()) {
 
-            if (conn == null) {
-                JOptionPane.showMessageDialog(
-                    this,
-                    "Không thể kết nối database!"
-                );
-                return;
-            }
-
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-                ps.setString(1, username);
-                ps.setString(2, passwordHash);
-                ps.setString(3, fullName);
-                ps.setString(4, phone);
-                ps.setInt(5, roleId);
-
-                int result = ps.executeUpdate();
-
-                if (result > 0) {
-                    JOptionPane.showMessageDialog(
-                        this,
-                        "Thêm người dùng thành công!"
-                    );
-
-                    // Xóa dữ liệu sau khi thêm thành công
-                    txtUsername.setText("");
-                    txtPassword.setText("");
-                    txtFullName.setText("");
-                    txtPhone.setText("");
-                    cboRole.setSelectedIndex(0);
-
-                    // Đóng form
-                    dispose();
-                }
-            }
-
-        } catch (SQLException e) {
-
-            if ("23000".equals(e.getSQLState())) {
-                JOptionPane.showMessageDialog(
-                    this,
-                    "Tên đăng nhập đã tồn tại!"
-                );
+        String roleName = "Admin".equals(cboRole.getSelectedItem()) ? "ADMIN" : "EMPLOYEE";
+        String passwordHash = BCrypt.hashpw(password, BCrypt.gensalt(12));
+        try {
+            userDAO.addUser(username, passwordHash, fullName, phone, roleName);
+            txtPassword.setText("");
+            JOptionPane.showMessageDialog(this, "Thêm người dùng thành công!");
+            dispose();
+        } catch (SQLException ex) {
+            if (ex.getErrorCode() == 1062) {
+                JOptionPane.showMessageDialog(this, "Tên đăng nhập đã tồn tại!");
+                txtUsername.requestFocusInWindow();
             } else {
-                JOptionPane.showMessageDialog(
-                    this,
-                    "Lỗi: " + e.getMessage()
-                );
+                JOptionPane.showMessageDialog(this, "Lỗi thêm người dùng: " + ex.getMessage());
             }
         }
     }//GEN-LAST:event_btnSaveActionPerformed

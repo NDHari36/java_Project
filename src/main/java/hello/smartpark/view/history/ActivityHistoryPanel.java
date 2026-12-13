@@ -5,16 +5,12 @@
 package hello.smartpark.view.history;
 import hello.smartpark.dao.JDBCConnection;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import hello.smartpark.dao.HistoryDAO;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-
-import java.text.SimpleDateFormat;
+import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.Date;
-
+import java.util.List;
 import javax.swing.JOptionPane;
 import javax.swing.table.DefaultTableModel;
 /**
@@ -22,7 +18,9 @@ import javax.swing.table.DefaultTableModel;
  * @author Ạdjfj
  */
 public class ActivityHistoryPanel extends javax.swing.JPanel {
-
+    private final HistoryDAO historyDAO = new HistoryDAO();
+    private static final DateTimeFormatter TIME_FORMAT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     /**
      * Creates new form ActivityHistoryPanel
      */
@@ -73,117 +71,42 @@ public class ActivityHistoryPanel extends javax.swing.JPanel {
     }
     
     private void loadActivityData(Date fromDate, Date toDate) {
-
-    // Xóa dữ liệu cũ trên bảng
-        DefaultTableModel model =
-                (DefaultTableModel) tblActivity.getModel();
-
+        DefaultTableModel model = (DefaultTableModel) tblActivity.getModel();
         model.setRowCount(0);
 
-        // Chuyển ngày bắt đầu về 00:00:00
-        Calendar from = startOfDay(fromDate);
+        try {
+            List<HistoryDAO.Activity> activities =
+                    historyDAO.getActivityHistory(fromDate, toDate);
 
-        // Chuyển ngày kết thúc sang ngày tiếp theo 00:00:00
-        Calendar to = startOfDay(toDate);
-        to.add(Calendar.DAY_OF_MONTH, 1);
-
-        String sql = """
-            SELECT log_id, created_at, actor_name,
-                   action_type, entity_type, entity_id, description
-            FROM activity_logs
-            WHERE created_at >= ?
-              AND created_at < ?
-            ORDER BY created_at DESC, log_id DESC
-            """;
-
-        try (Connection conn = JDBCConnection.getConnection()) {
-
-            if (conn == null) {
-                JOptionPane.showMessageDialog(
-                    this,
-                    "Không thể kết nối database!"
-                );
-                return;
+            for (HistoryDAO.Activity activity : activities) {
+                model.addRow(new Object[]{
+                    activity.createdAt().format(TIME_FORMAT),
+                    activity.actorName(),
+                    formatDescription(activity)
+                });
             }
-
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-
-                // Truyền ngày bắt đầu và ngày kết thúc
-                ps.setTimestamp(
-                    1,
-                    new Timestamp(from.getTimeInMillis())
-                );
-
-                ps.setTimestamp(
-                    2,
-                    new Timestamp(to.getTimeInMillis())
-                );
-
-                try (ResultSet rs = ps.executeQuery()) {
-
-                    SimpleDateFormat sdf =
-                            new SimpleDateFormat("dd/MM/yyyy HH:mm");
-
-                    while (rs.next()) {
-
-                        // Lấy thời gian
-                        Timestamp createdAt =
-                                rs.getTimestamp("created_at");
-
-                        String time = createdAt == null
-                                ? ""
-                                : sdf.format(createdAt);
-
-                        // Lấy người thực hiện
-                        String actorName =
-                                rs.getString("actor_name");
-
-                        // Lấy nội dung hoạt động
-                        String description =
-                                rs.getString("description");
-
-                        // Nếu description trống thì lấy action_type
-                        if (description == null ||
-                                description.trim().isEmpty()) {
-
-                            description =
-                                    rs.getString("action_type");
-
-                            String entityType =
-                                    rs.getString("entity_type");
-
-                            String entityId =
-                                    rs.getString("entity_id");
-
-                            if (entityType != null &&
-                                    !entityType.trim().isEmpty()) {
-                                description += " - " + entityType;
-                            }
-
-                            if (entityId != null &&
-                                    !entityId.trim().isEmpty()) {
-                                description += " #" + entityId;
-                            }
-                        }
-
-                        // Thêm dữ liệu vào JTable
-                        model.addRow(new Object[]{
-                            time,
-                            actorName,
-                            description
-                        });
-                    }
-                }
-            }
-
-        } catch (SQLException e) {
-
-            JOptionPane.showMessageDialog(
-                this,
-                "Lỗi tải lịch sử hoạt động: " + e.getMessage()
-            );
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Lỗi tải lịch sử hoạt động: " + ex.getMessage());
         }
     }
+    
+    private String formatDescription(HistoryDAO.Activity activity) {
+        String description = activity.description();
+        if (description != null && !description.trim().isEmpty()) {
+            return description;
+        }
+
+        String text = activity.actionType();
+        if (activity.entityType() != null && !activity.entityType().trim().isEmpty()) {
+            text += " - " + activity.entityType();
+        }
+        if (activity.entityId() != null && !activity.entityId().trim().isEmpty()) {
+            text += " #" + activity.entityId();
+        }
+        return text;
+    }
+
 
     /**
      * This method is called from within the constructor to initialize the form.

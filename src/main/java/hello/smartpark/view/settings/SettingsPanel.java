@@ -4,38 +4,21 @@
  */
 package hello.smartpark.view.settings;
 
-import hello.smartpark.dao.JDBCConnection;
-
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
+import hello.smartpark.dao.SettingsDAO;
+import hello.smartpark.util.DatabaseBackup;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
-import java.io.IOException;
-import java.math.BigDecimal;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Time;
+import java.text.ParseException;
 import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.List;
 import java.util.Date;
-import java.util.Locale;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
-import javax.swing.JFileChooser;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JSpinner;
-import javax.swing.JTextField;
-import javax.swing.SpinnerNumberModel;
-import javax.swing.SpinnerDateModel;
+import java.util.concurrent.ExecutionException;
+import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
-import javax.swing.table.DefaultTableModel;
 /**
  *
  * @author Ạdjfj
@@ -45,810 +28,125 @@ public class SettingsPanel extends javax.swing.JPanel {
     /**
      * Creates new form SettingsPanel
      */
-    private static final String DB_HOST = "localhost";
-    private static final String DB_PORT = "3306";
-    private static final String DB_NAME = "smartpark";
-    private static final String DB_USER = "root";
-    private static final String DB_PASSWORD = "";
-
-    private Integer currentParkingLotId = null;
-    private boolean rateEditMode = false;
-    private DefaultTableModel ratesModel;
-
-    private static final int COL_RATE_ID = 0;
-    private static final int COL_VEHICLE_NAME = 1;
-    private static final int COL_HOURLY_RATE = 2;
-    private static final int COL_LOST_FEE = 3;
-    private static final int COL_MIN_HOURS = 4;
-    private static final int COL_ACTIVE = 5;
-    private static final int COL_ROUNDING = 6;       // Cột kỹ thuật, ẩn trên giao diện
-    private static final int COL_VEHICLE_TYPE_ID = 7; // Cột kỹ thuật, ẩn trên giao diện
+    private final SettingsDAO dao = new SettingsDAO();
+    private Integer currentParkingLotId;
+    private boolean dataLoaded;
+    private boolean busy;
     
     public SettingsPanel() {
         initComponents();
-        configureTimeSpinners();
-        initializeRateTable();
-        registerActions();
-
-        // Xóa chữ mẫu do GUI Builder tạo.
+        configureTime(spnOpenTime);
+        configureTime(spnCloseTime);
         txtParkingName.setText("");
         txtAddress.setText("");
-
-        if (!java.beans.Beans.isDesignTime()) {
-            loadParkingLot();
-            loadRatesData();
-        }
-    }
-    private void configureTimeSpinners() {
-        spnOpenTime.setModel(new SpinnerDateModel(
-                createSpinnerTime(6, 0), null, null, Calendar.MINUTE));
-        spnOpenTime.setEditor(new JSpinner.DateEditor(spnOpenTime, "HH:mm"));
-
-        spnCloseTime.setModel(new SpinnerDateModel(
-                createSpinnerTime(22, 0), null, null, Calendar.MINUTE));
-        spnCloseTime.setEditor(new JSpinner.DateEditor(spnCloseTime, "HH:mm"));
-    }
-    
-    private Date createSpinnerTime(int hour, int minute) {
-        Calendar calendar = Calendar.getInstance();
-        calendar.set(Calendar.YEAR, 2000);
-        calendar.set(Calendar.MONTH, Calendar.JANUARY);
-        calendar.set(Calendar.DAY_OF_MONTH, 1);
-        calendar.set(Calendar.HOUR_OF_DAY, hour);
-        calendar.set(Calendar.MINUTE, minute);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-        return calendar.getTime();
-    }
-    
-    private void registerActions() {
-        btnSaveInfo.addActionListener(e -> saveParkingInfo());
-        btnRestoreInfo.addActionListener(e -> loadParkingLotWithMessage());
-
-        btnAddRate.addActionListener(e -> addRate());
-        btnEditRate.addActionListener(e -> enableRateEditing());
-        btnSaveRate.addActionListener(e -> saveRateChanges());
-
-        btnBrowseBackup.addActionListener(e -> chooseBackupDirectory());
-        btnBackup.addActionListener(e -> backupDatabase());
-        btnChooseRestore.addActionListener(e -> chooseRestoreFile());
-        btnRestoreDatabase.addActionListener(e -> restoreDatabase());
-    }
-    
-          //THÔNG TIN BÃI XE
-    private void loadParkingLot() {
-        String sql = "SELECT parking_lot_id, lot_name, address, capacity, "
-                + "opening_time, closing_time FROM parking_lots "
-                + "ORDER BY parking_lot_id LIMIT 1";
-
-        try (Connection conn = JDBCConnection.getConnection()) {
-            if (conn == null) {
-                showError("Không thể kết nối database.");
-                return;
-            }
-
-            try (PreparedStatement ps = conn.prepareStatement(sql);
-                 ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-                    currentParkingLotId = rs.getInt("parking_lot_id");
-                    txtParkingName.setText(rs.getString("lot_name"));
-                    txtAddress.setText(rs.getString("address") == null
-                            ? "" : rs.getString("address"));
-                    spnCapacity.setValue(rs.getInt("capacity"));
-
-                    Time opening = rs.getTime("opening_time");
-                    Time closing = rs.getTime("closing_time");
-                    if (opening != null) {
-                        spnOpenTime.setValue(createSpinnerTime(
-                                opening.toLocalTime().getHour(),
-                                opening.toLocalTime().getMinute()));
-                    }
-                    if (closing != null) {
-                        spnCloseTime.setValue(createSpinnerTime(
-                                closing.toLocalTime().getHour(),
-                                closing.toLocalTime().getMinute()));
-                    }
-                } else {
-                    // Database chưa có bãi xe: giữ form ở trạng thái tạo mới.
-                    currentParkingLotId = null;
-                    txtParkingName.setText("");
-                    txtAddress.setText("");
-                    spnCapacity.setValue(100);
-                    spnOpenTime.setValue(createSpinnerTime(6, 0));
-                    spnCloseTime.setValue(createSpinnerTime(22, 0));
-                }
-            }
-        } catch (SQLException ex) {
-            showError("Lỗi tải thông tin bãi xe: " + ex.getMessage());
-        }
+        lblCapicity.setText("—");
+        if (!java.beans.Beans.isDesignTime()) loadParkingLot();
         
     }
-    private void loadParkingLotWithMessage() {
-        int answer = JOptionPane.showConfirmDialog(
-                this,
-                "Khôi phục các ô nhập về thông tin đang lưu trong database?",
-                "Khôi phục thông tin bãi xe",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE);
-
-        if (answer == JOptionPane.YES_OPTION) {
-            loadParkingLot();
-        }
+    private void configureTime(JSpinner spinner) {
+        spinner.setModel(new SpinnerDateModel(new Date(), null, null, Calendar.MINUTE));
+        JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, "HH:mm");
+        editor.getFormat().setLenient(false);
+        editor.getTextField().setFocusLostBehavior(JFormattedTextField.PERSIST);
+        spinner.setEditor(editor);
     }
     
-    private void saveParkingInfo() {
-        String name = txtParkingName.getText().trim();
-        String address = txtAddress.getText().trim();
-        int capacity = ((Number) spnCapacity.getValue()).intValue();
-
-        if (name.isEmpty()) {
-            showWarning("Vui lòng nhập tên bãi xe.");
-            txtParkingName.requestFocus();
-            return;
+    private Time readTime(JSpinner spinner) throws ParseException {
+        String text = ((JSpinner.DateEditor) spinner.getEditor()).getTextField().getText();
+        if (!text.matches("([01][0-9]|2[0-3]):[0-5][0-9]")) {
+            throw new ParseException("Giờ không hợp lệ", 0);
         }
-        if (capacity <= 0) {
-            showWarning("Sức chứa phải lớn hơn 0.");
-            return;
-        }
-
-        Time openingTime = getSpinnerTime(spnOpenTime);
-        Time closingTime = getSpinnerTime(spnCloseTime);
-        if (openingTime.equals(closingTime)) {
-            showWarning("Giờ mở cửa và giờ đóng cửa không được trùng nhau.");
-            return;
-        }
-
-        String updateSql = "UPDATE parking_lots SET lot_name=?, address=?, "
-                + "capacity=?, opening_time=?, closing_time=? WHERE parking_lot_id=?";
-        String insertSql = "INSERT INTO parking_lots "
-                + "(lot_name, address, capacity, opening_time, closing_time, status) "
-                + "VALUES (?, ?, ?, ?, ?, 'OPEN')";
-
-        try (Connection conn = JDBCConnection.getConnection()) {
-            if (conn == null) {
-                showError("Không thể kết nối database.");
-                return;
-            }
-
-            if (currentParkingLotId == null) {
-                try (PreparedStatement ps = conn.prepareStatement(
-                        insertSql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
-                    bindParkingInfo(ps, name, address, capacity, openingTime, closingTime);
-                    ps.executeUpdate();
-                    try (ResultSet keys = ps.getGeneratedKeys()) {
-                        if (keys.next()) {
-                            currentParkingLotId = keys.getInt(1);
-                        }
-                    }
-                }
-            } else {
-                try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
-                    bindParkingInfo(ps, name, address, capacity, openingTime, closingTime);
-                    ps.setInt(6, currentParkingLotId);
-                    int affected = ps.executeUpdate();
-                    if (affected == 0) {
-                        // Có thể bản ghi đã bị xóa từ một cửa sổ khác.
-                        currentParkingLotId = null;
-                        showWarning("Không tìm thấy bãi xe đã chọn. Hãy tải lại rồi lưu lại.");
-                        loadParkingLot();
-                        return;
-                    }
-                }
-            }
-
-            JOptionPane.showMessageDialog(this,
-                    "Đã lưu thông tin bãi xe.",
-                    "Thành công", JOptionPane.INFORMATION_MESSAGE);
-
+        spinner.commitEdit();
+        Date date = (Date) spinner.getValue();
+        LocalTime time = new Time(date.getTime()).toLocalTime();
+        return Time.valueOf(time.withSecond(0));
+    }
+    
+    private void setTime(JSpinner spinner, Time time) {
+        Date value = new Date(time.getTime());
+        spinner.setValue(value);
+        // Xóa cả phần nhập sai chưa được ghi vào model khi người dùng nhấn Khôi phục.
+        ((JSpinner.DateEditor) spinner.getEditor()).getTextField().setValue(value);
+    }
+    
+    private void loadParkingLot() {
+        try {
+            SettingsDAO.ParkingInfo lot = dao.load();
+            currentParkingLotId = lot.id();
+            txtParkingName.setText(lot.name());
+            txtAddress.setText(lot.address());
+            lblCapicity.setText(lot.capacity() + " vị trí");
+            setTime(spnOpenTime, lot.opening());
+            setTime(spnCloseTime, lot.closing());
+            dataLoaded = true;
         } catch (SQLException ex) {
-            showError("Lỗi lưu thông tin bãi xe: " + ex.getMessage());
+            dataLoaded = false;
+            currentParkingLotId = null;
+            lblCapicity.setText("—");
+            message("Không tải được thông tin bãi xe. " + ex.getMessage());
         }
+        updateButtons();
     }
     
-    private void bindParkingInfo(PreparedStatement ps, String name,
-            String address, int capacity, Time opening, Time closing)
-            throws SQLException {
-        ps.setString(1, name);
-        if (address.isEmpty()) {
-            ps.setNull(2, java.sql.Types.VARCHAR);
-        } else {
-            ps.setString(2, address);
-        }
-        ps.setInt(3, capacity);
-        ps.setTime(4, opening);
-        ps.setTime(5, closing);
+    private void updateButtons() {
+        btnAddSlot.setEnabled(!busy && dataLoaded && currentParkingLotId != null);
+        btnSaveInfo.setEnabled(!busy && dataLoaded);
+        btnRestoreInfo.setEnabled(!busy);
+        btnBackup.setEnabled(!busy);
+        btnRestoreDatabase.setEnabled(!busy);
+        btnBrowseBackup.setEnabled(!busy);
+        btnChooseRestore.setEnabled(!busy);
     }
     
-    private Time getSpinnerTime(JSpinner spinner) {
-        Date value = (Date) spinner.getValue();
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTime(value);
-        LocalTime time = LocalTime.of(
-                calendar.get(Calendar.HOUR_OF_DAY),
-                calendar.get(Calendar.MINUTE), 0);
-        return Time.valueOf(time);
+    private void message(String text) {
+        JOptionPane.showMessageDialog(this, text);
+    }
+
+    private boolean confirm(String text) {
+        return JOptionPane.showConfirmDialog(this, text, "Xác nhận",
+                JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION;
     }
     
-    //BẢNG GIÁ
-    
-    private void initializeRateTable() {
-        ratesModel = new DefaultTableModel(
-                new Object[]{
-                    "Mã giá", "Loại xe", "Giá mỗi giờ", "Phí mất vé",
-                    "Số giờ tối thiểu", "Trạng thái",
-                    "rounding_method", "vehicle_type_id"
-                }, 0) {
+    // Sao lưu và khôi phục dùng chung một tác vụ nền để không treo giao diện.
+    private void runDatabaseTask(File file, boolean restore) {
+        busy = true;
+        updateButtons();
+        tabSetting.setEnabledAt(0, false);
+        JButton button = restore ? btnRestoreDatabase : btnBackup;
+        String label = button.getText();
+        button.setText(restore ? "Đang khôi phục…" : "Đang sao lưu…");
+        new SwingWorker<Path, Void>() {
             @Override
-            public boolean isCellEditable(int row, int column) {
-                return rateEditMode && column >= COL_HOURLY_RATE
-                        && column <= COL_ACTIVE;
+            protected Path doInBackground() throws Exception {
+                return restore ? DatabaseBackup.restore(file.toPath())
+                               : DatabaseBackup.backup(file.toPath());
             }
 
             @Override
-            public Class<?> getColumnClass(int column) {
-                switch (column) {
-                    case COL_RATE_ID:
-                    case COL_MIN_HOURS:
-                    case COL_VEHICLE_TYPE_ID:
-                        return Integer.class;
-                    case COL_HOURLY_RATE:
-                    case COL_LOST_FEE:
-                        return BigDecimal.class;
-                    case COL_ACTIVE:
-                        return Boolean.class;
-                    default:
-                        return String.class;
-                }
-            }
-        };
-
-        tblRates.setModel(ratesModel);
-        tblRates.setRowHeight(28);
-        tblRates.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-        tblRates.setAutoCreateRowSorter(true);
-
-        // Ẩn hai cột kỹ thuật, nhưng vẫn giữ chúng trong TableModel để cập nhật DB.
-        tblRates.getColumnModel().removeColumn(
-                tblRates.getColumnModel().getColumn(COL_VEHICLE_TYPE_ID));
-        tblRates.getColumnModel().removeColumn(
-                tblRates.getColumnModel().getColumn(COL_ROUNDING));
-
-        if (tblRates.getColumnModel().getColumnCount() >= 6) {
-            tblRates.getColumnModel().getColumn(0).setPreferredWidth(65);
-            tblRates.getColumnModel().getColumn(1).setPreferredWidth(150);
-            tblRates.getColumnModel().getColumn(2).setPreferredWidth(130);
-            tblRates.getColumnModel().getColumn(3).setPreferredWidth(130);
-            tblRates.getColumnModel().getColumn(4).setPreferredWidth(130);
-            tblRates.getColumnModel().getColumn(5).setPreferredWidth(110);
-        }
-    }
-    
-    private void loadRatesData() {
-        String sql = "SELECT pr.rate_id, vt.type_name, pr.hourly_rate, "
-                + "pr.lost_ticket_fee, pr.min_billable_hours, pr.is_active, "
-                + "pr.rounding_method, pr.vehicle_type_id "
-                + "FROM parking_rates pr "
-                + "JOIN vehicle_types vt ON vt.vehicle_type_id = pr.vehicle_type_id "
-                + "ORDER BY vt.type_name";
-
-        try (Connection conn = JDBCConnection.getConnection()) {
-            if (conn == null) {
-                showError("Không thể kết nối database.");
-                return;
-            }
-
-            ratesModel.setRowCount(0);
-            try (PreparedStatement ps = conn.prepareStatement(sql);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    ratesModel.addRow(new Object[]{
-                        rs.getInt("rate_id"),
-                        rs.getString("type_name"),
-                        rs.getBigDecimal("hourly_rate"),
-                        rs.getBigDecimal("lost_ticket_fee"),
-                        rs.getInt("min_billable_hours"),
-                        rs.getBoolean("is_active"),
-                        rs.getString("rounding_method"),
-                        rs.getInt("vehicle_type_id")
-                    });
-                }
-            }
-            rateEditMode = false;
-            ratesModel.fireTableDataChanged();
-
-        } catch (SQLException ex) {
-            showError("Lỗi tải bảng giá: " + ex.getMessage());
-        }
-    }
-    
-    private List<VehicleTypeOption> loadAvailableVehicleTypes() throws SQLException {
-        List<VehicleTypeOption> result = new ArrayList<>();
-        String sql = "SELECT vt.vehicle_type_id, vt.type_name "
-                + "FROM vehicle_types vt "
-                + "LEFT JOIN parking_rates pr "
-                + "ON pr.vehicle_type_id = vt.vehicle_type_id "
-                + "WHERE vt.is_active = 1 AND pr.rate_id IS NULL "
-                + "ORDER BY vt.type_name";
-
-        try (Connection conn = JDBCConnection.getConnection()) {
-            if (conn == null) {
-                throw new SQLException("Không thể kết nối database.");
-            }
-            try (PreparedStatement ps = conn.prepareStatement(sql);
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    result.add(new VehicleTypeOption(
-                            rs.getInt("vehicle_type_id"),
-                            rs.getString("type_name")));
-                }
-            }
-        }
-        return result;
-    }
-    
-    private void addRate() {
-        if (rateEditMode) {
-            showWarning("Hãy lưu hoặc hủy chế độ sửa giá trước khi thêm bảng giá mới.");
-            return;
-        }
-
-        List<VehicleTypeOption> vehicleTypes;
-        try {
-            vehicleTypes = loadAvailableVehicleTypes();
-        } catch (SQLException ex) {
-            showError("Lỗi tải loại xe: " + ex.getMessage());
-            return;
-        }
-
-        if (vehicleTypes.isEmpty()) {
-            showWarning("Không còn loại xe chưa có bảng giá. "
-                    + "Hãy kiểm tra dữ liệu trong bảng vehicle_types.");
-            return;
-        }
-
-        JComboBox<VehicleTypeOption> cboType = new JComboBox<>(
-                vehicleTypes.toArray(new VehicleTypeOption[0]));
-        JTextField txtHourly = new JTextField("5000", 12);
-        JTextField txtLostFee = new JTextField("50000", 12);
-        JSpinner spnMinHours = new JSpinner(new SpinnerNumberModel(1, 1, 255, 1));
-        JComboBox<String> cboRounding = new JComboBox<>(
-                new String[]{"ROUND_UP", "PROPORTIONAL"});
-        JCheckBox chkActive = new JCheckBox("Đang áp dụng", true);
-
-        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Loại xe:"));
-        form.add(cboType);
-        form.add(new JLabel("Giá mỗi giờ (VNĐ):"));
-        form.add(txtHourly);
-        form.add(new JLabel("Phí mất vé (VNĐ):"));
-        form.add(txtLostFee);
-        form.add(new JLabel("Số giờ tối thiểu:"));
-        form.add(spnMinHours);
-        form.add(new JLabel("Cách làm tròn:"));
-        form.add(cboRounding);
-        form.add(new JLabel("Trạng thái:"));
-        form.add(chkActive);
-
-        int answer = JOptionPane.showConfirmDialog(
-                this, form, "Thêm bảng giá",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (answer != JOptionPane.OK_OPTION) {
-            return;
-        }
-
-        try {
-            BigDecimal hourly = parseMoney(txtHourly.getText(), "Giá mỗi giờ");
-            BigDecimal lostFee = parseMoney(txtLostFee.getText(), "Phí mất vé");
-            int minHours = ((Number) spnMinHours.getValue()).intValue();
-            VehicleTypeOption type = (VehicleTypeOption) cboType.getSelectedItem();
-
-            if (type == null) {
-                showWarning("Vui lòng chọn loại xe.");
-                return;
-            }
-
-            String sql = "INSERT INTO parking_rates "
-                    + "(vehicle_type_id, hourly_rate, lost_ticket_fee, "
-                    + "rounding_method, min_billable_hours, is_active) "
-                    + "VALUES (?, ?, ?, ?, ?, ?)";
-
-            try (Connection conn = JDBCConnection.getConnection()) {
-                if (conn == null) {
-                    showError("Không thể kết nối database.");
-                    return;
-                }
-                try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                    ps.setInt(1, type.id);
-                    ps.setBigDecimal(2, hourly);
-                    ps.setBigDecimal(3, lostFee);
-                    ps.setString(4, String.valueOf(cboRounding.getSelectedItem()));
-                    ps.setInt(5, minHours);
-                    ps.setBoolean(6, chkActive.isSelected());
-                    ps.executeUpdate();
-                }
-            }
-
-            loadRatesData();
-            JOptionPane.showMessageDialog(this, "Đã thêm bảng giá.",
-                    "Thành công", JOptionPane.INFORMATION_MESSAGE);
-
-        } catch (NumberFormatException ex) {
-            showWarning(ex.getMessage());
-        } catch (SQLException ex) {
-            showError("Lỗi thêm bảng giá: " + ex.getMessage());
-        }
-    }
-    
-    private void enableRateEditing() {
-        if (ratesModel.getRowCount() == 0) {
-            showWarning("Chưa có bảng giá để sửa.");
-            return;
-        }
-        rateEditMode = true;
-        ratesModel.fireTableDataChanged();
-        showInfo("Đã bật chế độ sửa. Bạn có thể chỉnh Giá mỗi giờ, Phí mất vé, "
-                + "Số giờ tối thiểu và Trạng thái trực tiếp trong bảng. "
-                + "Nhấn Lưu giá để ghi thay đổi vào database.");
-    }
-    
-    private void saveRateChanges() {
-        // Lấy giá trị cuối cùng nếu người dùng vẫn đang sửa một ô trong JTable.
-        if (tblRates.isEditing()
-                && !tblRates.getCellEditor().stopCellEditing()) {
-            return;
-        }
-
-        if (!rateEditMode) {
-            showInfo("Hãy nhấn Sửa giá trước, chỉnh dữ liệu trong bảng rồi nhấn Lưu giá.");
-            return;
-        }
-        if (ratesModel.getRowCount() == 0) {
-            rateEditMode = false;
-            return;
-        }
-
-        String sql = "UPDATE parking_rates SET hourly_rate=?, lost_ticket_fee=?, "
-                + "min_billable_hours=?, is_active=?, rounding_method=? "
-                + "WHERE rate_id=? AND vehicle_type_id=?";
-
-        try (Connection conn = JDBCConnection.getConnection()) {
-            if (conn == null) {
-                showError("Không thể kết nối database.");
-                return;
-            }
-
-            conn.setAutoCommit(false);
-            try (PreparedStatement ps = conn.prepareStatement(sql)) {
-                for (int row = 0; row < ratesModel.getRowCount(); row++) {
-                    BigDecimal hourly = parseMoney(
-                            String.valueOf(ratesModel.getValueAt(row, COL_HOURLY_RATE)),
-                            "Giá mỗi giờ ở dòng " + (row + 1));
-                    BigDecimal lostFee = parseMoney(
-                            String.valueOf(ratesModel.getValueAt(row, COL_LOST_FEE)),
-                            "Phí mất vé ở dòng " + (row + 1));
-                    int minHours = Integer.parseInt(
-                            String.valueOf(ratesModel.getValueAt(row, COL_MIN_HOURS)));
-                    if (minHours < 1 || minHours > 255) {
-                        throw new NumberFormatException(
-                                "Số giờ tối thiểu ở dòng " + (row + 1)
-                                + " phải từ 1 đến 255.");
+            protected void done() {
+                try {
+                    Path result = get();
+                    if (restore) loadParkingLot();
+                    message((restore ? "Đã khôi phục. Bản trước khi khôi phục nằm ở\n"
+                                     : "Đã sao lưu vào\n") + result);
+                } catch (ExecutionException ex) {
+                    if (restore) {
+                        dataLoaded = false;
+                        lblCapicity.setText("—");
                     }
-
-                    boolean active = Boolean.TRUE.equals(
-                            ratesModel.getValueAt(row, COL_ACTIVE));
-                    String rounding = String.valueOf(
-                            ratesModel.getValueAt(row, COL_ROUNDING));
-                    int rateId = ((Number) ratesModel.getValueAt(row, COL_RATE_ID)).intValue();
-                    int vehicleTypeId = ((Number) ratesModel.getValueAt(
-                            row, COL_VEHICLE_TYPE_ID)).intValue();
-
-                    ps.setBigDecimal(1, hourly);
-                    ps.setBigDecimal(2, lostFee);
-                    ps.setInt(3, minHours);
-                    ps.setBoolean(4, active);
-                    ps.setString(5, rounding);
-                    ps.setInt(6, rateId);
-                    ps.setInt(7, vehicleTypeId);
-                    ps.addBatch();
-                }
-                ps.executeBatch();
-                conn.commit();
-            } catch (Exception ex) {
-                conn.rollback();
-                throw ex;
-            }
-
-            rateEditMode = false;
-            loadRatesData();
-            JOptionPane.showMessageDialog(this, "Đã lưu các thay đổi bảng giá.",
-                    "Thành công", JOptionPane.INFORMATION_MESSAGE);
-
-        } catch (NumberFormatException ex) {
-            showWarning(ex.getMessage());
-        } catch (SQLException ex) {
-            showError("Lỗi lưu bảng giá: " + ex.getMessage());
-        } catch (Exception ex) {
-            showError("Không thể lưu bảng giá: " + ex.getMessage());
-        }
-    }
-    
-    private BigDecimal parseMoney(String raw, String fieldName) {
-        try {
-            String normalized = raw.trim().replace(" ", "").replace(",", ".");
-            BigDecimal value = new BigDecimal(normalized);
-            if (value.signum() < 0) {
-                throw new NumberFormatException(fieldName + " không được âm.");
-            }
-            return value.setScale(2, java.math.RoundingMode.HALF_UP);
-        } catch (NumberFormatException ex) {
-            if (ex.getMessage() != null && ex.getMessage().contains("không được âm")) {
-                throw ex;
-            }
-            throw new NumberFormatException(fieldName + " không hợp lệ.");
-        }
-    }
-    
-    private static class VehicleTypeOption {
-        private final int id;
-        private final String name;
-
-        VehicleTypeOption(int id, String name) {
-            this.id = id;
-            this.name = name;
-        }
-
-        @Override
-        public String toString() {
-            return name;
-        }
-    }
-    
-    //SAO LƯU / KHÔI PHỤC
-    private void chooseBackupDirectory() {
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Chọn thư mục lưu bản sao lưu");
-        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-        chooser.setAcceptAllFileFilterUsed(false);
-
-        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-            txtBackupPath.setText(chooser.getSelectedFile().getAbsolutePath());
-        }
-    }
-
-    private void chooseRestoreFile() {
-        JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Chọn file backup SQL");
-        chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-        chooser.setFileFilter(new FileNameExtensionFilter("SQL backup (*.sql)", "sql"));
-
-        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
-            txtRestorePath.setText(chooser.getSelectedFile().getAbsolutePath());
-        }
-    }
-    
-    private void backupDatabase() {
-        String directoryText = txtBackupPath.getText().trim();
-        if (directoryText.isEmpty()) {
-            showWarning("Vui lòng chọn thư mục lưu backup.");
-            return;
-        }
-
-        File directory = new File(directoryText);
-        if (!directory.isDirectory()) {
-            showWarning("Thư mục lưu backup không tồn tại hoặc không hợp lệ.");
-            return;
-        }
-
-        String timestamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss")
-                .format(new Date());
-        File output = new File(directory, "smartpark_backup_" + timestamp + ".sql");
-
-        setBackupButtonsEnabled(false);
-        try {
-            runDatabaseDump(output);
-            JOptionPane.showMessageDialog(this,
-                    "Sao lưu thành công!\nFile: " + output.getAbsolutePath(),
-                    "Sao lưu dữ liệu", JOptionPane.INFORMATION_MESSAGE);
-        } catch (Exception ex) {
-            showError("Sao lưu thất bại: " + ex.getMessage());
-        } finally {
-            setBackupButtonsEnabled(true);
-        }
-    }
-    
-    private void restoreDatabase() {
-        String fileText = txtRestorePath.getText().trim();
-        if (fileText.isEmpty()) {
-            showWarning("Vui lòng chọn file SQL cần khôi phục.");
-            return;
-        }
-
-        File source = new File(fileText);
-        if (!source.isFile() || !source.getName().toLowerCase(Locale.ROOT).endsWith(".sql")) {
-            showWarning("File khôi phục không tồn tại hoặc không phải file .sql.");
-            return;
-        }
-
-        int answer = JOptionPane.showConfirmDialog(
-                this,
-                "Khôi phục sẽ ghi đè các bảng/dữ liệu tương ứng trong database smartpark.\n"
-                + "Ứng dụng sẽ tạo một bản sao lưu an toàn trước khi khôi phục.\n\n"
-                + "Bạn có chắc chắn muốn tiếp tục?",
-                "Xác nhận khôi phục database",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE);
-        if (answer != JOptionPane.YES_OPTION) {
-            return;
-        }
-
-        setBackupButtonsEnabled(false);
-        try {
-            String timestamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss")
-                    .format(new Date());
-            File safetyBackup = new File(source.getParentFile(),
-                    "smartpark_before_restore_" + timestamp + ".sql");
-
-            // Không khôi phục nếu chưa sao lưu được dữ liệu hiện tại.
-            runDatabaseDump(safetyBackup);
-            runDatabaseRestore(source);
-
-            loadParkingLot();
-            loadRatesData();
-
-            JOptionPane.showMessageDialog(this,
-                    "Khôi phục database thành công.\n"
-                    + "Bản backup an toàn trước khi khôi phục: "
-                    + safetyBackup.getAbsolutePath(),
-                    "Khôi phục dữ liệu", JOptionPane.INFORMATION_MESSAGE);
-
-        } catch (Exception ex) {
-            showError("Khôi phục thất bại: " + ex.getMessage());
-        } finally {
-            setBackupButtonsEnabled(true);
-        }
-    }
-    
-    private void setBackupButtonsEnabled(boolean enabled) {
-        btnBackup.setEnabled(enabled);
-        btnRestoreDatabase.setEnabled(enabled);
-        btnBrowseBackup.setEnabled(enabled);
-        btnChooseRestore.setEnabled(enabled);
-    }
-    
-    private void runDatabaseDump(File outputFile) throws IOException, InterruptedException {
-        File dumpExecutable = findMysqlExecutable("mysqldump.exe", "mysqldump");
-        if (dumpExecutable == null) {
-            throw new IOException("Không tìm thấy mysqldump.exe. Hãy thêm thư mục MySQL/bin "
-                    + "(hoặc XAMPP/mysql/bin) vào PATH của Windows rồi mở lại ứng dụng.");
-        }
-
-        Path parent = outputFile.toPath().toAbsolutePath().getParent();
-        if (parent == null || !Files.isDirectory(parent)) {
-            throw new IOException("Thư mục đích backup không tồn tại.");
-        }
-
-        List<String> command = new ArrayList<>();
-        command.add(dumpExecutable.getAbsolutePath());
-        command.add("--host=" + DB_HOST);
-        command.add("--port=" + DB_PORT);
-        command.add("--user=" + DB_USER);
-        command.add("--default-character-set=utf8mb4");
-        command.add("--single-transaction");
-        command.add("--routines");
-        command.add("--triggers");
-        command.add("--events");
-        command.add("--databases");
-        command.add(DB_NAME);
-        command.add("--result-file=" + outputFile.getAbsolutePath());
-
-        File logFile = File.createTempFile("smartpark_dump_", ".log");
-        try {
-            ProcessBuilder builder = new ProcessBuilder(command);
-            builder.redirectErrorStream(true);
-            builder.redirectOutput(logFile);
-            if (!DB_PASSWORD.isEmpty()) {
-                builder.environment().put("MYSQL_PWD", DB_PASSWORD);
-            }
-
-            int exitCode = builder.start().waitFor();
-            String log = Files.readString(logFile.toPath());
-            if (exitCode != 0 || !outputFile.isFile() || outputFile.length() == 0) {
-                throw new IOException("mysqldump trả mã " + exitCode + ". " + log);
-            }
-        } finally {
-            Files.deleteIfExists(logFile.toPath());
-        }
-    }
-    
-    private void runDatabaseRestore(File sqlFile) throws IOException, InterruptedException {
-        File mysqlExecutable = findMysqlExecutable("mysql.exe", "mysql");
-        if (mysqlExecutable == null) {
-            throw new IOException("Không tìm thấy mysql.exe. Hãy thêm thư mục MySQL/bin "
-                    + "(hoặc XAMPP/mysql/bin) vào PATH của Windows rồi mở lại ứng dụng.");
-        }
-
-        List<String> command = new ArrayList<>();
-        command.add(mysqlExecutable.getAbsolutePath());
-        command.add("--host=" + DB_HOST);
-        command.add("--port=" + DB_PORT);
-        command.add("--user=" + DB_USER);
-        command.add("--default-character-set=utf8mb4");
-
-        File logFile = File.createTempFile("smartpark_restore_", ".log");
-        try {
-            ProcessBuilder builder = new ProcessBuilder(command);
-            builder.redirectErrorStream(true);
-            builder.redirectInput(sqlFile);
-            builder.redirectOutput(logFile);
-            if (!DB_PASSWORD.isEmpty()) {
-                builder.environment().put("MYSQL_PWD", DB_PASSWORD);
-            }
-
-            int exitCode = builder.start().waitFor();
-            String log = Files.readString(logFile.toPath());
-            if (exitCode != 0) {
-                throw new IOException("mysql trả mã " + exitCode + ". " + log);
-            }
-        } finally {
-            Files.deleteIfExists(logFile.toPath());
-        }
-    }
-    
-    private File findMysqlExecutable(String windowsName, String commandName) {
-        String pathValue = System.getenv("PATH");
-        if (pathValue != null) {
-            for (String folder : pathValue.split(java.util.regex.Pattern.quote(File.pathSeparator))) {
-                if (folder == null || folder.isBlank()) {
-                    continue;
-                }
-                File candidate = new File(folder, windowsName);
-                if (candidate.isFile()) {
-                    return candidate;
-                }
-                candidate = new File(folder, commandName);
-                if (candidate.isFile()) {
-                    return candidate;
+                    message(ex.getCause().getMessage()
+                            + (restore ? "\nKiểm tra dữ liệu rồi nhấn Khôi phục ở tab Thông tin bãi xe để tải lại." : ""));
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    message("Tác vụ bị gián đoạn. Hãy kiểm tra lại dữ liệu.");
+                } finally {
+                    button.setText(label);
+                    tabSetting.setEnabledAt(0, true);
+                    busy = false;
+                    updateButtons();
                 }
             }
-        }
-
-        String[] commonLocations = {
-            "C:\\xampp\\mysql\\bin",
-            "D:\\xampp\\mysql\\bin",
-            "C:\\Program Files\\MySQL\\MySQL Server 8.0\\bin",
-            "C:\\Program Files\\MySQL\\MySQL Server 8.4\\bin",
-            "D:\\Program Files\\MySQL\\MySQL Server 8.0\\bin",
-            "D:\\Program Files\\MySQL\\MySQL Server 8.4\\bin"
-        };
-
-        for (String folder : commonLocations) {
-            File candidate = new File(folder, windowsName);
-            if (candidate.isFile()) {
-                return candidate;
-            }
-            candidate = new File(folder, commandName);
-            if (candidate.isFile()) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-    
-    // Tien ich
-    private void showWarning(String message) {
-        JOptionPane.showMessageDialog(this, message,
-                "Thông báo", JOptionPane.WARNING_MESSAGE);
-    }
-
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message,
-                "Lỗi", JOptionPane.ERROR_MESSAGE);
-    }
-
-    private void showInfo(String message) {
-        JOptionPane.showMessageDialog(this, message,
-                "Thông báo", JOptionPane.INFORMATION_MESSAGE);
+        }.execute();
     }
     
 
@@ -869,20 +167,14 @@ public class SettingsPanel extends javax.swing.JPanel {
         jLabel3 = new javax.swing.JLabel();
         txtParkingName = new javax.swing.JTextField();
         jLabel4 = new javax.swing.JLabel();
-        spnCapacity = new javax.swing.JSpinner();
         jLabel5 = new javax.swing.JLabel();
-        jLabel6 = new javax.swing.JLabel();
         spnOpenTime = new javax.swing.JSpinner();
         jLabel7 = new javax.swing.JLabel();
         spnCloseTime = new javax.swing.JSpinner();
         btnSaveInfo = new javax.swing.JButton();
         btnRestoreInfo = new javax.swing.JButton();
-        jPanel1 = new javax.swing.JPanel();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        tblRates = new javax.swing.JTable();
-        btnAddRate = new javax.swing.JButton();
-        btnEditRate = new javax.swing.JButton();
-        btnSaveRate = new javax.swing.JButton();
+        btnAddSlot = new javax.swing.JButton();
+        lblCapicity = new javax.swing.JLabel();
         jPanel2 = new javax.swing.JPanel();
         jPanel3 = new javax.swing.JPanel();
         jLabel8 = new javax.swing.JLabel();
@@ -917,14 +209,8 @@ public class SettingsPanel extends javax.swing.JPanel {
         jLabel4.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel4.setText("Sức chứa tối đa:");
 
-        spnCapacity.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        spnCapacity.setModel(new javax.swing.SpinnerNumberModel(100, 1, 100000, 1));
-
         jLabel5.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel5.setText("Giờ hoạt động:");
-
-        jLabel6.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        jLabel6.setText("xe");
 
         spnOpenTime.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         spnOpenTime.setModel(new javax.swing.SpinnerDateModel(new java.util.Date(), null, null, java.util.Calendar.HOUR_OF_DAY));
@@ -938,10 +224,20 @@ public class SettingsPanel extends javax.swing.JPanel {
         btnSaveInfo.setBackground(new java.awt.Color(102, 204, 255));
         btnSaveInfo.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnSaveInfo.setText("Lưu thay đổi");
+        btnSaveInfo.addActionListener(this::btnSaveInfoActionPerformed);
 
         btnRestoreInfo.setBackground(new java.awt.Color(204, 204, 204));
         btnRestoreInfo.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnRestoreInfo.setText("Khôi phục");
+        btnRestoreInfo.addActionListener(this::btnRestoreInfoActionPerformed);
+
+        btnAddSlot.setBackground(new java.awt.Color(255, 255, 102));
+        btnAddSlot.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        btnAddSlot.setText("Thêm vị trí");
+        btnAddSlot.addActionListener(this::btnAddSlotActionPerformed);
+
+        lblCapicity.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        lblCapicity.setText("jLabel6");
 
         javax.swing.GroupLayout jpanel5Layout = new javax.swing.GroupLayout(jpanel5);
         jpanel5.setLayout(jpanel5Layout);
@@ -957,12 +253,6 @@ public class SettingsPanel extends javax.swing.JPanel {
                 .addGap(44, 44, 44)
                 .addGroup(jpanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jpanel5Layout.createSequentialGroup()
-                        .addComponent(spnCapacity, javax.swing.GroupLayout.PREFERRED_SIZE, 116, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(18, 18, 18)
-                        .addComponent(jLabel6))
-                    .addComponent(txtParkingName, javax.swing.GroupLayout.PREFERRED_SIZE, 241, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(txtAddress, javax.swing.GroupLayout.PREFERRED_SIZE, 241, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGroup(jpanel5Layout.createSequentialGroup()
                         .addGroup(jpanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                             .addGroup(jpanel5Layout.createSequentialGroup()
                                 .addComponent(spnOpenTime, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -975,7 +265,16 @@ public class SettingsPanel extends javax.swing.JPanel {
                                 .addComponent(spnCloseTime, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jpanel5Layout.createSequentialGroup()
                                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 47, Short.MAX_VALUE)
-                                .addComponent(btnRestoreInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 132, javax.swing.GroupLayout.PREFERRED_SIZE)))))
+                                .addComponent(btnRestoreInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 132, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                    .addGroup(jpanel5Layout.createSequentialGroup()
+                        .addGroup(jpanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jpanel5Layout.createSequentialGroup()
+                                .addComponent(lblCapicity, javax.swing.GroupLayout.PREFERRED_SIZE, 107, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addGap(34, 34, 34)
+                                .addComponent(btnAddSlot))
+                            .addComponent(txtParkingName, javax.swing.GroupLayout.PREFERRED_SIZE, 241, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtAddress, javax.swing.GroupLayout.PREFERRED_SIZE, 241, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(0, 0, Short.MAX_VALUE)))
                 .addContainerGap(585, Short.MAX_VALUE))
         );
         jpanel5Layout.setVerticalGroup(
@@ -992,8 +291,8 @@ public class SettingsPanel extends javax.swing.JPanel {
                 .addGap(31, 31, 31)
                 .addGroup(jpanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel4)
-                    .addComponent(spnCapacity, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(jLabel6))
+                    .addComponent(btnAddSlot)
+                    .addComponent(lblCapicity, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(27, 27, 27)
                 .addGroup(jpanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel5)
@@ -1004,62 +303,10 @@ public class SettingsPanel extends javax.swing.JPanel {
                 .addGroup(jpanel5Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnSaveInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnRestoreInfo, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(207, Short.MAX_VALUE))
+                .addContainerGap(206, Short.MAX_VALUE))
         );
 
         tabSetting.addTab("Thông tin bãi xe", jpanel5);
-
-        jScrollPane1.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-
-        tblRates.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null},
-                {null, null, null, null, null, null}
-            },
-            new String [] {
-                "Mã giá", "Loại xe", "Giá mỗi giờ", "Phí mất vé", "Số giờ tối thiểu", "Trạng thái"
-            }
-        ));
-        jScrollPane1.setViewportView(tblRates);
-
-        btnAddRate.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btnAddRate.setText("Thêm giá");
-
-        btnEditRate.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btnEditRate.setText("Sửa giá");
-
-        btnSaveRate.setFont(new java.awt.Font("Segoe UI", 0, 18)); // NOI18N
-        btnSaveRate.setText("Lưu giá");
-
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jScrollPane1)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(289, 289, 289)
-                .addComponent(btnAddRate)
-                .addGap(129, 129, 129)
-                .addComponent(btnEditRate)
-                .addGap(131, 131, 131)
-                .addComponent(btnSaveRate)
-                .addContainerGap(313, Short.MAX_VALUE))
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addComponent(jScrollPane1, javax.swing.GroupLayout.PREFERRED_SIZE, 480, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 20, Short.MAX_VALUE)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnAddRate)
-                    .addComponent(btnEditRate)
-                    .addComponent(btnSaveRate))
-                .addGap(21, 21, 21))
-        );
-
-        tabSetting.addTab("Bảng gía chung", jPanel1);
 
         jLabel8.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel8.setText("Đường dẫn lưu:");
@@ -1069,9 +316,11 @@ public class SettingsPanel extends javax.swing.JPanel {
 
         btnBrowseBackup.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnBrowseBackup.setText("Chọn thư mục");
+        btnBrowseBackup.addActionListener(this::btnBrowseBackupActionPerformed);
 
         btnBackup.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnBackup.setText("Sao lưu dữ liệu");
+        btnBackup.addActionListener(this::btnBackupActionPerformed);
 
         jLabel9.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel9.setText("File cần khôi phục:");
@@ -1080,9 +329,11 @@ public class SettingsPanel extends javax.swing.JPanel {
 
         btnChooseRestore.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnChooseRestore.setText("Chọn file");
+        btnChooseRestore.addActionListener(this::btnChooseRestoreActionPerformed);
 
         btnRestoreDatabase.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnRestoreDatabase.setText("Khôi phục dữ liệu");
+        btnRestoreDatabase.addActionListener(this::btnRestoreDatabaseActionPerformed);
 
         jPanel4.setBackground(new java.awt.Color(204, 204, 204));
 
@@ -1168,7 +419,7 @@ public class SettingsPanel extends javax.swing.JPanel {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addComponent(tabSetting, javax.swing.GroupLayout.DEFAULT_SIZE, 1150, Short.MAX_VALUE)
+            .addComponent(tabSetting)
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -1181,41 +432,135 @@ public class SettingsPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void txtBackupPathActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtBackupPathActionPerformed
-        // TODO add your handling code here:
+        btnBackup.requestFocusInWindow();
     }//GEN-LAST:event_txtBackupPathActionPerformed
+
+    private void btnAddSlotActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddSlotActionPerformed
+        if (currentParkingLotId == null || busy) return;
+        AddSlotDialog form = new AddSlotDialog(
+                SwingUtilities.getWindowAncestor(this), currentParkingLotId);
+        busy = true;
+        updateButtons();
+        form.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                busy = false;
+                updateButtons();
+                Integer capacity = form.getCapacityAfterSave();
+                if (capacity != null) {
+                    // Không làm mất tên, địa chỉ hay giờ người dùng đang sửa.
+                    lblCapicity.setText(capacity + " vị trí");
+                    firePropertyChange("slotAdded", null, currentParkingLotId);
+                }
+            }
+        });
+        form.setVisible(true);
+    }//GEN-LAST:event_btnAddSlotActionPerformed
+
+    private void btnSaveInfoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveInfoActionPerformed
+        String name = txtParkingName.getText().strip();
+        String address = txtAddress.getText().strip();
+        if (name.isEmpty() || name.length() > 100) {
+            message("Tên bãi xe phải có từ 1 đến 100 ký tự.");
+            txtParkingName.requestFocusInWindow();
+            return;
+        }
+        if (address.length() > 255) {
+            message("Địa chỉ không được dài quá 255 ký tự.");
+            txtAddress.requestFocusInWindow();
+            return;
+        }
+        try {
+            Time opening = readTime(spnOpenTime);
+            Time closing = readTime(spnCloseTime);
+            if (opening.equals(closing)) {
+                message("Giờ mở cửa và đóng cửa không được trùng nhau.");
+                return;
+            }
+            dao.save(currentParkingLotId, name, address, opening, closing);
+            loadParkingLot();
+            if (dataLoaded) message("Đã lưu thông tin bãi xe.");
+        } catch (ParseException ex) {
+            message("Hãy nhập giờ theo định dạng HH:mm, ví dụ 06:30.");
+        } catch (SQLException ex) {
+            message("Không lưu được thông tin bãi xe. " + ex.getMessage());
+        }
+    }//GEN-LAST:event_btnSaveInfoActionPerformed
+
+    private void btnRestoreInfoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRestoreInfoActionPerformed
+        if (confirm("Bỏ thay đổi chưa lưu và tải lại thông tin bãi xe?")) {
+            loadParkingLot();
+        }
+    }//GEN-LAST:event_btnRestoreInfoActionPerformed
+
+    private void btnBrowseBackupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBrowseBackupActionPerformed
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Chọn thư mục lưu bản sao");
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            txtBackupPath.setText(chooser.getSelectedFile().getAbsolutePath());
+        }
+    }//GEN-LAST:event_btnBrowseBackupActionPerformed
+
+    private void btnBackupActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackupActionPerformed
+        File directory = new File(txtBackupPath.getText().strip());
+        if (!directory.isDirectory()) {
+            message("Hãy chọn thư mục lưu hợp lệ.");
+            return;
+        }
+        runDatabaseTask(directory, false);
+    }//GEN-LAST:event_btnBackupActionPerformed
+
+    private void btnChooseRestoreActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnChooseRestoreActionPerformed
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Chọn bản sao lưu SmartPark");
+        chooser.setFileFilter(new FileNameExtensionFilter("Tệp SQL (*.sql)", "sql"));
+        chooser.setAcceptAllFileFilterUsed(false);
+        if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+            txtRestorePath.setText(chooser.getSelectedFile().getAbsolutePath());
+        }
+    }//GEN-LAST:event_btnChooseRestoreActionPerformed
+
+    private void btnRestoreDatabaseActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRestoreDatabaseActionPerformed
+        File source = new File(txtRestorePath.getText().strip());
+        if (!source.isFile() || !source.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".sql")) {
+            message("Hãy chọn file sao lưu .sql.");
+            return;
+        }
+        if (confirm("Khôi phục có thể ghi đè dữ liệu SmartPark và bỏ thay đổi chưa lưu.\n"
+                + "Chỉ dùng bản sao đáng tin cậy. Hãy tạm ngừng các thao tác ghi khác.\n"
+                + "Bản sao an toàn sẽ được lưu cùng thư mục trước khi khôi phục.\n"
+                + "Tiếp tục với file sau?\n" + source.getAbsolutePath())) {
+            runDatabaseTask(source, true);
+        }
+    }//GEN-LAST:event_btnRestoreDatabaseActionPerformed
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnAddRate;
+    private javax.swing.JButton btnAddSlot;
     private javax.swing.JButton btnBackup;
     private javax.swing.JButton btnBrowseBackup;
     private javax.swing.JButton btnChooseRestore;
-    private javax.swing.JButton btnEditRate;
     private javax.swing.JButton btnRestoreDatabase;
     private javax.swing.JButton btnRestoreInfo;
     private javax.swing.JButton btnSaveInfo;
-    private javax.swing.JButton btnSaveRate;
     private javax.swing.JLabel jLabel1;
     private javax.swing.JLabel jLabel10;
     private javax.swing.JLabel jLabel2;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
-    private javax.swing.JLabel jLabel6;
     private javax.swing.JLabel jLabel7;
     private javax.swing.JLabel jLabel8;
     private javax.swing.JLabel jLabel9;
-    private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JPanel jPanel4;
-    private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JPanel jpanel5;
-    private javax.swing.JSpinner spnCapacity;
+    private javax.swing.JLabel lblCapicity;
     private javax.swing.JSpinner spnCloseTime;
     private javax.swing.JSpinner spnOpenTime;
     private javax.swing.JTabbedPane tabSetting;
-    private javax.swing.JTable tblRates;
     private javax.swing.JTextField txtAddress;
     private javax.swing.JTextField txtBackupPath;
     private javax.swing.JTextField txtParkingName;

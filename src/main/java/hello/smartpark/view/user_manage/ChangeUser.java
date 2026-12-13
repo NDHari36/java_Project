@@ -4,17 +4,17 @@
  */
 package hello.smartpark.view.user_manage;
 
-import hello.smartpark.dao.JDBCConnection;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import hello.smartpark.dao.UserDAO;
+import hello.smartpark.model.User;
 import java.sql.SQLException;
 import javax.swing.JOptionPane;
+
 /**
  *
  * @author Ạdjfj
  */
 public class ChangeUser extends javax.swing.JFrame {
+    private final UserDAO userDAO = new UserDAO();
     
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(ChangeUser.class.getName());
 
@@ -22,11 +22,14 @@ public class ChangeUser extends javax.swing.JFrame {
      * Creates new form ChangeUser
      */
     private String username;
+    private int userId;
     
     public ChangeUser(String username) {
         initComponents();
         
         this.username = username;
+        cboRole.setModel(new javax.swing.DefaultComboBoxModel<>(
+                new String[]{"Admin", "Nhân viên"}));
 
         setTitle("Sửa tài khoản: " + username);
         setLocationRelativeTo(null);
@@ -43,60 +46,23 @@ public class ChangeUser extends javax.swing.JFrame {
     
     private void loadUserData() {
 
-        if (username == null) {
-            return;
-        }
+        btnSave.setEnabled(false);
+        txtFullName.setText("");
+        if (username == null) return;
 
-        String sql = "SELECT full_name, role_id, status "
-                   + "FROM users WHERE username = ?";
-
-        try (Connection conn = JDBCConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, username);
-
-            try (ResultSet rs = ps.executeQuery()) {
-
-                if (rs.next()) {
-
-                    // Hiển thị họ và tên
-                    txtFullName.setText(rs.getString("full_name"));
-
-                    // Hiển thị vai trò
-                    int roleId = rs.getInt("role_id");
-
-                    if (roleId == 1) {
-                        cboRole.setSelectedItem("Admin");
-                    } else if (roleId == 2) {
-                        cboRole.setSelectedItem("Nhân viên");
-                    }
-
-                    // Hiển thị trạng thái
-                    String status = rs.getString("status");
-
-                    if ("ACTIVE".equalsIgnoreCase(status)) {
-                        cboStatus.setSelectedItem("Hoạt động");
-                    } else if ("LOCKED".equalsIgnoreCase(status)) {
-                        cboStatus.setSelectedItem("Đã khóa");
-                    }
-
-                } else {
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "Không tìm thấy người dùng!"
-                    );
-
-                    dispose();
-                }
+        try {
+            User user = userDAO.getUserInfo(username);
+            if (user == null) {
+                JOptionPane.showMessageDialog(this, "Không tìm thấy người dùng!");
+                return;
             }
-
-        } catch (SQLException e) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Lỗi tải thông tin: " + e.getMessage()
-            );
+            userId = user.getUserId();
+            txtFullName.setText(user.getFullName());
+            cboRole.setSelectedItem("ADMIN".equals(user.getRoleName()) ? "Admin" : "Nhân viên");
+            cboStatus.setSelectedItem("ACTIVE".equals(user.getStatus()) ? "Hoạt động" : "Đã khóa");
+            btnSave.setEnabled(true);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi tải thông tin: " + ex.getMessage());
         }
     }
 
@@ -195,77 +161,23 @@ public class ChangeUser extends javax.swing.JFrame {
     private void btnSaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveActionPerformed
         String fullName = txtFullName.getText().trim();
 
-        String role = cboRole.getSelectedItem().toString();
-
-        String status = cboStatus.getSelectedItem().toString();
-        
-        if (fullName.isEmpty()) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Vui lòng nhập họ và tên!"
-            );
-
-            txtFullName.requestFocus();
+        if (fullName.isEmpty() || fullName.length() > 100) {
+            JOptionPane.showMessageDialog(this, "Họ tên phải có từ 1 đến 100 ký tự.");
+            txtFullName.requestFocusInWindow();
             return;
         }
-        
-        int roleId;
+        String roleName = "Admin".equals(cboRole.getSelectedItem()) ? "ADMIN" : "EMPLOYEE";
+        String status = "Hoạt động".equals(cboStatus.getSelectedItem()) ? "ACTIVE" : "LOCKED";
 
-        if (role.equals("Admin")) {
-            roleId = 1;
-        } else {
-            roleId = 2;
-        }
-        
-        String dbStatus;
-
-        if (status.equals("Hoạt động")) {
-            dbStatus = "ACTIVE";
-        } else {
-            dbStatus = "LOCKED";
-        }
-        
-        String sql = "UPDATE users SET "
-                   + "full_name = ?, "
-                   + "role_id = ?, "
-                   + "status = ? "
-                   + "WHERE username = ?";
-        
-        try (Connection conn = JDBCConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setString(1, fullName);
-            ps.setInt(2, roleId);
-            ps.setString(3, dbStatus);
-            ps.setString(4, username);
-
-            int result = ps.executeUpdate();
-
-            if (result > 0) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Cập nhật người dùng thành công!"
-                );
-
-                // Đóng form
+        try {
+            if (userDAO.updateUser(userId, fullName, roleName, status)) {
+                JOptionPane.showMessageDialog(this, "Cập nhật người dùng thành công!");
                 dispose();
-
             } else {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Không có thay đổi nào được lưu!"
-                );
+                JOptionPane.showMessageDialog(this, "Không có thay đổi nào được lưu!");
             }
-
-        } catch (SQLException e) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Lỗi cập nhật: " + e.getMessage()
-            );
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Lỗi cập nhật: " + ex.getMessage());
         }
     }//GEN-LAST:event_btnSaveActionPerformed
 

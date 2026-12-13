@@ -95,4 +95,79 @@ public class UserDAO {
         user.setStatus(rs.getString("status"));
         return user;
     }
+    
+    private static final String USER_INFO = """
+            SELECT u.user_id, u.username, u.full_name, u.phone,
+                   u.role_id, r.role_name, u.status
+            FROM users u JOIN roles r ON u.role_id = r.role_id
+            """;
+
+    public List<User> getAllUsers() throws SQLException {
+        List<User> users = new ArrayList<>();
+        String sql = USER_INFO + " ORDER BY u.user_id";
+        try (Connection conn = JDBCConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                users.add(mapUser(rs, false));
+            }
+        }
+        return users;
+    }
+    
+    public User getUserInfo(String username) throws SQLException {
+        String sql = USER_INFO + " WHERE u.username = ?";
+        try (Connection conn = JDBCConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapUser(rs, false) : null;
+            }
+        }
+    }
+    
+    // Tra theo mã vai trò để không phụ thuộc vào thứ tự role_id trong database.
+    private int getRoleId(Connection conn, String roleName) throws SQLException {
+        String sql = "SELECT role_id FROM roles WHERE role_name = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, roleName);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Không tìm thấy vai trò " + roleName);
+                return rs.getInt("role_id");
+            }
+        }
+    }
+
+    public void addUser(String username, String passwordHash, String fullName,
+                        String phone, String roleName) throws SQLException {
+        String sql = """
+                INSERT INTO users (username, password_hash, full_name, phone, role_id, status)
+                VALUES (?, ?, ?, ?, ?, 'ACTIVE')
+                """;
+        try (Connection conn = JDBCConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, username);
+            ps.setString(2, passwordHash);
+            ps.setString(3, fullName);
+            ps.setString(4, phone);
+            ps.setInt(5, getRoleId(conn, roleName));
+            ps.executeUpdate();
+        }
+    }
+    
+    // Form sửa chỉ được thay đổi họ tên, vai trò và trạng thái.
+    public boolean updateUser(int userId, String fullName, String roleName,
+                              String status) throws SQLException {
+        String sql = "UPDATE users SET full_name = ?, role_id = ?, status = ? WHERE user_id = ?";
+        try (Connection conn = JDBCConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, fullName);
+            ps.setInt(2, getRoleId(conn, roleName));
+            ps.setString(3, status);
+            ps.setInt(4, userId);
+            return ps.executeUpdate() == 1;
+        }
+    }
+    
+    
 }
