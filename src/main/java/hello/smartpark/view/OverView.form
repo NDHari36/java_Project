@@ -460,7 +460,7 @@
             <Component class="javax.swing.JTable" name="jTableHD">
               <Properties>
                 <Property name="model" type="javax.swing.table.TableModel" editor="org.netbeans.modules.form.editors2.TableModelEditor">
-                  <Table columnCount="4" rowCount="4">
+                  <Table columnCount="4" rowCount="0">
                     <Column editable="true" title="Bi&#x1ec3;n s&#x1ed1;" type="java.lang.Object"/>
                     <Column editable="true" title="lo&#x1ea1;i xe" type="java.lang.Object"/>
                     <Column editable="true" title="Th&#x1edd;i gian" type="java.lang.Object"/>

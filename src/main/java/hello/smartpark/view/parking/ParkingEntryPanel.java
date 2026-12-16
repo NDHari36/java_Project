@@ -86,7 +86,6 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         trangThaiLoc = trangThai.equals(trangThaiLoc) ? "ALL" : trangThai;
         viTriDangChon = null;
         jComboBoxViTri.setSelectedIndex(-1);
-        jLabelViTri.setText("Chưa chọn vị trí");
         capNhatNutXacNhan();
         hienThiViTriTheoBai();
     }
@@ -189,13 +188,11 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         daTimKiem = false;
         bienSoDaTim = null;
         viTriDangChon = null;
-        jComboBoxType.setEnabled(true);
         jComboBoxType.setSelectedIndex(-1);
-        jLabelBienSo.setText("");
-        jLabelType.setText("");
-        jLabelViTri.setText("");
-        jLabelViTri.setToolTipText(null);
-        jLabelTime.setText("");
+        jLabelBienSo.setText("---");
+        jLabelType.setText("---");
+        jLabelViTri.setText("---");
+        jLabelTime.setText("---");
 
         // tìm thấy xe đã đăng ký
         if (vehicleFound != null) {
@@ -238,7 +235,6 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
         String viTri = xeDangGui.getParkingLotName()
                 + " - " + xeDangGui.getSlotCode();
         jLabelViTri.setText(viTri);
-        jLabelViTri.setToolTipText(viTri);
         jLabelTime.setText(xeDangGui.getEntryTime() == null
                 ? "---"
                 : xeDangGui.getEntryTime().format(
@@ -249,7 +245,6 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
     // Tải và hiển thị vị trí đỗ phù hợp với loại xe đang chọn.
     private void loadParkingSlots() {
         VehicleType type = getLoaiXeDangChon();
-
         if (type == null) {
             danhSachViTri.clear();
             anTatCaNutViTri();
@@ -262,8 +257,6 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
             );
 
             viTriDangChon = null;
-            jLabelViTri.setText("Chưa chọn vị trí");
-
             dangNapBaiXe = true;
 
             jComboBoxViTriDo.removeAllItems();
@@ -275,7 +268,6 @@ public class ParkingEntryPanel extends javax.swing.JPanel {
                         + " (#" + slot.getParkingLotId() + ")";
 
                 if (!danhSachBaiXe.containsKey(tenBai)) {
-
                     danhSachBaiXe.put(
                             tenBai,
                             slot.getParkingLotId()
