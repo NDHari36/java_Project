@@ -36,7 +36,6 @@ public class OverView extends javax.swing.JPanel {
      */
     public OverView() {
         initComponents();
-        clearTablePlaceholderRows();
     }
 
     // Tải lại số liệu tổng quan và danh sách hoạt động gần đây không lọc.
@@ -54,11 +53,6 @@ public class OverView extends javax.swing.JPanel {
         loadRecentActivities("");
     }
 
-    // Xóa các dòng mẫu trước khi hiển thị dữ liệu hoạt động thực tế.
-    private void clearTablePlaceholderRows() {
-        DefaultTableModel model = (DefaultTableModel) jTableHD.getModel();
-        model.setRowCount(0);
-    }
 
     // Hiển thị các chỉ số tổng hợp và tình trạng lấp đầy trên trang tổng quan.
     private void displayDashboard(OverviewStats stats) {
@@ -358,10 +352,7 @@ public class OverView extends javax.swing.JPanel {
 
         jTableHD.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null},
-                {null, null, null, null}
+
             },
             new String [] {
                 "Biển số", "loại xe", "Thời gian", "trạng thái"

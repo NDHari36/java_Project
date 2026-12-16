@@ -167,6 +167,9 @@ public class QLyMap extends javax.swing.JPanel {
         }
         loadSlotsForSelectedLot();
     }
+    public void refreshData() {
+        loadSlotsForSelectedLot();
+    }
     private void loadSlotsForSelectedLot() {
         pnlGridSlots.removeAll();
         int idx = cboBaiXe.getSelectedIndex();
